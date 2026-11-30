@@ -1,22 +1,36 @@
 # SpaceQ POS
 
-Standalone POS and live order display for Vercel. The existing DOOH project is not modified.
+Restaurant billing, kitchen order status and a live TV order display. Static site deployed on Vercel (project **spaceq-pos**), auto-deployed from this repo's `main` branch.
 
-## Deploy
-This project is a static web app. Deploy the files to the separate Vercel project **spaceq-pos**.
+Staff sign in with Google (Firebase Authentication). Menu, orders, order numbers and settings are stored in Cloud Firestore and sync live across every signed-in device.
 
-## Google Sheets connection
-1. Create a Google Sheet.
-2. Open Extensions → Apps Script.
-3. Paste the contents of `google-apps-script.gs`.
-4. Deploy → New deployment → Web app. Execute as **Me**; access **Anyone** (or the appropriate audience for your store).
-5. Copy the /exec URL into POS → Connections on the billing device.
-6. Enter the same URL on the TV device (open POS once, save connection, then open ?view=live).
+## Files
+- `index.html` — the whole app (POS + TV view at `?view=live`)
+- `firebase-config.js` — your Firebase web app config
+- `firestore.rules` — Firestore security rules (staff-only access)
 
-The Apps Script endpoint stores order rows and serves the live queue using JSONP reads. Keep the URL private to your store. For production, restrict access with a shared secret and add staff authentication.
+## Firebase setup (one time)
+1. Go to https://console.firebase.google.com → **Add project**.
+2. **Build → Authentication → Get started → Sign-in method → Google → Enable.**
+3. **Authentication → Settings → Authorized domains → Add** `spaceq-pos.vercel.app` (and any preview domain you want to test on).
+4. **Build → Firestore Database → Create database** (production mode, region `asia-south1` Mumbai).
+5. **Firestore → Rules**: paste the contents of `firestore.rules` → **Publish**.
+6. **Firestore → Data → Start collection** `staff` → Document ID = your Google email in lowercase → add any field (e.g. `role` = `owner`) → Save. Repeat for each staff member.
+7. **Project settings → General → Your apps → Web (`</>`)** → register an app → copy the `firebaseConfig` values into `firebase-config.js`.
 
-## Printing and voice
-Pair the 80mm printer in the operating system and choose it in the browser print dialog. Set paper width to 80mm. Direct silent Bluetooth printing is hardware/browser-specific and is not assumed. On the TV, open the live link and tap Enable voice once to satisfy browser audio autoplay restrictions. English and Telugu system voices are used when available.
+## Data model
+- `staff/{email}` — who may sign in (managed in the Firebase console only)
+- `menu/{autoId}` — `{ name, price }` (seeded with sample items on first sign-in)
+- `orders/{orderNo}` — `{ type, table, items[], total, payment, status, acknowledged, createdAt, createdBy }`
+- `counters/{yymmdd}` — `{ seq }` daily order-number counter
+- `settings/store` — `{ name }`
 
-## Important
-The app has local-device fallback storage before Sheets is connected. Cross-device live sync and shared orders require the Apps Script deployment to be configured. This is a starter implementation, not a tax-compliant GST invoicing package.
+## TV display
+Open `https://spaceq-pos.vercel.app/?view=live` on the TV, sign in once with a staff account (it stays signed in), then tap **Enable voice** to allow audio. English and Telugu system voices are used when available.
+
+## Printing
+Pair the 80mm printer in the operating system and choose it in the browser print dialog. Set paper width to 80mm.
+
+## Notes
+- Works offline: orders are cached on the device and sync when the connection returns. Order numbers fall back to a time-based number (e.g. `T143005`) while offline.
+- This is a starter implementation, not a tax-compliant GST invoicing package.
