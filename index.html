@@ -1,40 +1,54 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Raasta</title>
-  <style>
-    * { margin: 0; padding: 0; box-sizing: border-box; }
-    body {
-      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-      min-height: 100vh;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      background: #0f172a;
-      color: #e2e8f0;
-      text-align: center;
-      padding: 24px;
-    }
-    h1 { font-size: 3rem; letter-spacing: 0.05em; margin-bottom: 12px; }
-    p { color: #94a3b8; font-size: 1.1rem; }
-    .badge {
-      display: inline-block;
-      margin-top: 24px;
-      padding: 6px 14px;
-      border: 1px solid #334155;
-      border-radius: 999px;
-      font-size: 0.85rem;
-      color: #cbd5e1;
-    }
-  </style>
-</head>
-<body>
-  <main>
-    <h1>Raasta</h1>
-    <p>Something is on the way. This is a placeholder page.</p>
-    <span class="badge">Coming soon</span>
-  </main>
-</body>
-</html>
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#101827"><title>SpaceQ POS</title>
+<style>
+:root{font-family:Inter,system-ui,Arial,sans-serif;color:#172033;background:#f3f5f9}*{box-sizing:border-box}body{margin:0}button,input,select{font:inherit}button{border:0;border-radius:10px;padding:11px 14px;background:#173f91;color:white;font-weight:650;cursor:pointer}button.secondary{background:#e8edf5;color:#172033}button.danger{background:#b42318}button:disabled{opacity:.45;cursor:not-allowed}.top{background:#101827;color:white;padding:16px 20px;display:flex;justify-content:space-between;align-items:center;gap:12px}.top small{color:#b9c4d5}.wrap{max-width:1200px;margin:auto;padding:18px}.grid{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(300px,.75fr);gap:16px}.panel{background:white;border:1px solid #e4e8ef;border-radius:16px;padding:16px;box-shadow:0 2px 8px #10182708}.tabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px}.tabs button.active{background:#101827}.menu{display:grid;grid-template-columns:repeat(auto-fill,minmax(145px,1fr));gap:10px}.item{background:#fff;border:1px solid #dfe5ee;border-radius:12px;padding:13px;text-align:left;color:#172033;min-height:82px}.item b{display:block;margin-bottom:7px}.muted{color:#697586;font-size:13px}.line{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 0;border-bottom:1px solid #edf0f4}.line:last-child{border:0}.qty{display:flex;align-items:center;gap:7px}.qty button{padding:5px 10px}.total{font-size:28px;font-weight:800}.field{display:grid;gap:5px;margin:10px 0}.field input,.field select{border:1px solid #d6dce6;border-radius:9px;padding:10px;width:100%}.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}.orders{display:grid;gap:9px}.order{border:1px solid #e1e6ee;border-radius:12px;padding:12px}.pill{font-size:11px;border-radius:30px;padding:4px 8px;background:#eef2f7}.ready{background:#dcfce7;color:#166534}.prep{background:#fff3d6;color:#8a5300}.hidden{display:none!important}.live{background:#0b1423;color:white;min-height:100vh;padding:clamp(18px,4vw,48px)}.live h1{text-align:center;letter-spacing:2px}.livegrid{max-width:1100px;margin:30px auto;display:grid;grid-template-columns:1fr 1fr;gap:20px}.livebox{background:#1d2b40;border-radius:20px;padding:24px;text-align:center}.livebox.readybox{background:#075b43}.num{font-size:clamp(60px,10vw,120px);font-weight:900;line-height:1.1}.liveorder{font-size:clamp(26px,5vw,48px);font-weight:800}.livefoot{text-align:center;color:#b8c5d6}.notice{background:#fff7e6;border:1px solid #f2d28c;padding:11px;border-radius:10px;font-size:13px;margin-top:12px}@media(max-width:760px){.grid{grid-template-columns:1fr}.livegrid{grid-template-columns:1fr}.wrap{padding:12px}}@media print{body *{visibility:hidden}.ticket,.ticket *{visibility:visible}.ticket{position:absolute;left:0;top:0;width:78mm;padding:2mm;color:#000;font:14px monospace}.ticket h2,.ticket p{text-align:center}.ticket .trow{display:flex;justify-content:space-between;margin:6px 0}}
+</style></head><body>
+<header class="top"><div><strong>SPACEQ POS</strong><br><small>Billing · Kitchen · Live order display</small></div><div><button class="secondary" id="liveLink">Open TV link ↗</button></div></header>
+<div id="posApp" class="wrap">
+<div class="tabs"><button class="active" data-tab="billing">Billing</button><button class="secondary" data-tab="orders">Orders & Kitchen</button><button class="secondary" data-tab="menu">Menu setup</button><button class="secondary" data-tab="settings">Connections</button></div>
+<section id="billing" class="tab grid">
+<div class="panel"><h2>New order</h2><div style="display:flex;gap:10px"><label class="field" style="flex:1">Order type<select id="orderType"><option>Dine-in</option><option>Takeaway</option><option>Delivery</option></select></label><label class="field" style="flex:1">Table / token<input id="tableNo" placeholder="Table 04"></label></div><div id="menuGrid" class="menu"></div></div>
+<div class="panel"><h2>Current bill</h2><div id="cart"><p class="muted">Select menu items to start.</p></div><div class="line"><b>Total</b><span class="total" id="total">₹0</span></div><label class="field">Payment mode<select id="payment"><option>UPI</option><option>Cash</option><option>Card</option><option>Unpaid</option></select></label><div class="actions"><button id="placeOrder" style="flex:1">Save bill & print</button><button id="clearCart" class="secondary">Clear</button></div><p class="muted">Saving creates one shared order ID for bill, kitchen and TV.</p></div></section>
+<section id="orders" class="tab hidden"><div class="panel"><div style="display:flex;justify-content:space-between;align-items:center;gap:10px"><h2>Kitchen & order status</h2><button class="secondary" id="refresh">Refresh</button></div><div id="ordersList" class="orders"></div></div></section>
+<section id="menu" class="tab hidden"><div class="panel"><h2>Menu management</h2><div style="display:flex;gap:8px;flex-wrap:wrap"><input id="newName" placeholder="Item name" style="flex:2;min-width:150px;padding:10px;border:1px solid #d6dce6;border-radius:9px"><input id="newPrice" type="number" min="0" placeholder="Price ₹" style="flex:1;min-width:100px;padding:10px;border:1px solid #d6dce6;border-radius:9px"><button id="addItem">Add item</button></div><div id="menuManage"></div></div></section>
+<section id="settings" class="tab hidden"><div class="panel"><h2>Connections</h2><p class="muted">Configure a Google Apps Script web app URL to sync orders between the POS and TV link and append bills to Google Sheets.</p><label class="field">Google Apps Script Web App URL<input id="sheetUrl" placeholder="https://script.google.com/macros/s/.../exec"></label><label class="field">Restaurant / counter name<input id="storeName" placeholder="Your restaurant"></label><button id="saveSettings">Save settings</button><div class="notice"><b>Printer note:</b> Pair the 80mm printer with the POS device first. This version uses the browser print dialog; choose the paired thermal printer and set paper width to 80mm. Direct Bluetooth printing depends on the printer's Bluetooth profile and browser support.</div><div class="notice"><b>TV voice note:</b> Open the TV link and press “Enable voice” once on the TV. The TV's built-in speakers will speak English and Telugu using available system voices.</div></div></section>
+</div>
+<div id="liveApp" class="live hidden"><h1 id="liveTitle">ORDER STATUS</h1><div class="livegrid"><div class="livebox"><div style="color:#c6d2e2">PREPARING</div><div id="preparingNums" class="num">—</div></div><div class="livebox readybox"><div style="color:#c4f3dd">READY FOR COLLECTION</div><div id="readyNums" class="num">—</div></div></div><div style="text-align:center"><button id="enableVoice">Enable voice announcements</button><button id="testVoice" class="secondary">Test voice</button></div><p id="liveMessage" class="liveorder" style="text-align:center;margin-top:28px">Please wait for your order number</p><p class="livefoot">Thank you for your patience</p></div>
+<div id="printArea" class="ticket hidden"></div>
+<script>
+const $=id=>document.getElementById(id), KEY='spaceq_pos_v1';
+let state=JSON.parse(localStorage.getItem(KEY)||'null')||{menu:[{name:'Veg Fried Rice',price:120},{name:'Chicken Fried Rice',price:160},{name:'Masala Dosa',price:70},{name:'Tea',price:15},{name:'Coffee',price:25},{name:'Veg Manchuria',price:100}],orders:[],seq:0,settings:{url:'',store:'Restaurant'}};
+let cart={}, voicesEnabled=false, lastSpoken='', repeatTimer=null, lastSnapshot='';
+function persist(){localStorage.setItem(KEY,JSON.stringify(state))}
+function money(n){return '₹'+Number(n||0).toFixed(0)}
+function total(){return state.menu.reduce((s,x)=>s+(cart[x.name]||0)*x.price,0)}
+function drawMenu(){$('menuGrid').innerHTML=state.menu.map(x=>'<button class="item" data-add="'+esc(x.name)+'"><b>'+esc(x.name)+'</b><span class="muted">'+money(x.price)+'</span></button>').join('');$('menuManage').innerHTML=state.menu.map((x,i)=>'<div class="line"><span>'+esc(x.name)+' · '+money(x.price)+'</span><button class="danger" data-del="'+i+'">Delete</button></div>').join('')}
+function drawCart(){let rows=state.menu.filter(x=>cart[x.name]);$('cart').innerHTML=rows.length?rows.map(x=>'<div class="line"><div><b>'+esc(x.name)+'</b><div class="muted">'+money(x.price)+' each</div></div><div class="qty"><button class="secondary" data-minus="'+esc(x.name)+'">−</button><b>'+cart[x.name]+'</b><button data-plus="'+esc(x.name)+'">+</button></div></div>').join(''):'<p class="muted">Select menu items to start.</p>';$('total').textContent=money(total())}
+function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function id(){let d=new Date(),day=d.toISOString().slice(0,10).replaceAll('-','');state.seq++;return 'Q'+day.slice(2)+'-'+String(state.seq).padStart(3,'0')}
+function ticket(o){$('printArea').innerHTML='<h2>'+esc(state.settings.store||'RESTAURANT')+'</h2><p>KITCHEN ORDER / CUSTOMER BILL</p><p><b>'+esc(o.id)+'</b></p><p>'+new Date(o.createdAt).toLocaleString()+'</p><p>'+esc(o.type)+' '+esc(o.table||'')+'</p><hr>'+o.items.map(x=>'<div class="trow"><span>'+esc(x.name)+' x '+x.qty+'</span><b>'+money(x.price*x.qty)+'</b></div>').join('')+'<hr><div class="trow"><b>TOTAL</b><b>'+money(o.total)+'</b></div><p>Payment: '+esc(o.payment)+'</p><p>Thank you!</p>';$('printArea').classList.remove('hidden');window.print();$('printArea').classList.add('hidden')}
+function apiUrl(params){return state.settings.url+(state.settings.url.includes('?')?'&':'?')+new URLSearchParams(params).toString()}
+async function syncWrite(o){if(!state.settings.url)return;try{await fetch(state.settings.url,{method:'POST',mode:'no-cors',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({action:'upsert',order:o})})}catch(e){console.warn('Sheets sync failed',e)}}
+async function loadRemote(){if(!state.settings.url)return;return new Promise(resolve=>{let cb='poscb'+Date.now();let timer=setTimeout(()=>{delete window[cb];resolve(null)},7000);window[cb]=data=>{clearTimeout(timer);delete window[cb];resolve(data)};let s=document.createElement('script');s.src=apiUrl({action:'list',callback:cb});s.onerror=()=>{clearTimeout(timer);delete window[cb];resolve(null)};document.body.appendChild(s);s.onload=()=>s.remove()})}
+function drawOrders(){$('ordersList').innerHTML=state.orders.slice().reverse().map(o=>'<div class="order"><div style="display:flex;justify-content:space-between;gap:8px"><b>'+esc(o.id)+'</b><span class="pill '+(o.status==='READY'?'ready':'prep')+'">'+o.status+'</span></div><div class="muted">'+new Date(o.createdAt).toLocaleString()+' · '+esc(o.type)+' · '+money(o.total)+'</div><p>'+o.items.map(x=>esc(x.name)+' × '+x.qty).join(', ')+'</p><div class="actions">'+(o.status==='PREPARING'?'<button data-ready="'+esc(o.id)+'">Mark ready & announce</button>':'')+(o.status==='READY'&&!o.acknowledged?'<button data-ack="'+esc(o.id)+'" class="secondary">Acknowledge</button>':'')+(o.status!=='COLLECTED'?'<button data-collected="'+esc(o.id)+'" class="secondary">Collected</button>':'')+'</div></div>').join('')||'<p class="muted">No orders yet.</p>'}
+async function remoteSave(o){await syncWrite(o)}
+$('menuGrid').addEventListener('click',e=>{let b=e.target.closest('[data-add]');if(!b)return;let n=b.dataset.add;cart[n]=(cart[n]||0)+1;drawCart()});
+$('cart').addEventListener('click',e=>{let n=e.target.dataset.plus||e.target.dataset.minus;if(!n)return;cart[n]=Math.max(0,(cart[n]||0)+(e.target.dataset.plus?1:-1));drawCart()});
+$('clearCart').onclick=()=>{cart={};drawCart()};
+$('placeOrder').onclick=async()=>{let items=state.menu.filter(x=>cart[x.name]).map(x=>({name:x.name,price:x.price,qty:cart[x.name]}));if(!items.length)return;let o={id:id(),createdAt:new Date().toISOString(),type:$('orderType').value,table:$('tableNo').value,items,total:items.reduce((s,x)=>s+x.price*x.qty,0),payment:$('payment').value,status:'PREPARING',acknowledged:false};state.orders.push(o);persist();drawOrders();await remoteSave(o);ticket(o);cart={};drawCart();alert('Order '+o.id+' saved. Kitchen ticket sent to print.');};
+$('addItem').onclick=()=>{let name=$('newName').value.trim(),price=Number($('newPrice').value);if(!name||!Number.isFinite(price)||price<0)return;state.menu.push({name,price});$('newName').value='';$('newPrice').value='';persist();drawMenu()};
+$('menuManage').addEventListener('click',e=>{let i=e.target.dataset.del;if(i===undefined)return;state.menu.splice(Number(i),1);persist();drawMenu();drawCart()});
+$('ordersList').addEventListener('click',async e=>{let o=state.orders.find(x=>x.id===(e.target.dataset.ready||e.target.dataset.ack||e.target.dataset.collected));if(!o)return;if(e.target.dataset.ready)o.status='READY';if(e.target.dataset.ack)o.acknowledged=true;if(e.target.dataset.collected){o.status='COLLECTED';o.acknowledged=true}persist();drawOrders();await remoteSave(o)});
+document.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{document.querySelectorAll('.tab').forEach(x=>x.classList.add('hidden'));$(b.dataset.tab).classList.remove('hidden');document.querySelectorAll('[data-tab]').forEach(x=>{x.classList.remove('active');x.classList.add('secondary')});b.classList.add('active');b.classList.remove('secondary');if(b.dataset.tab==='orders')drawOrders()});
+$('saveSettings').onclick=()=>{state.settings.url=$('sheetUrl').value.trim();state.settings.store=$('storeName').value.trim()||'Restaurant';persist();alert('Settings saved on this device.')};
+$('sheetUrl').value=state.settings.url;$('storeName').value=state.settings.store;
+$('liveLink').onclick=()=>window.open(location.pathname+'?view=live','_blank');
+$('refresh').onclick=async()=>{let data=await loadRemote();if(data&&Array.isArray(data.orders)){state.orders=data.orders;persist()}drawOrders()};
+function speak(text,lang){if(!('speechSynthesis'in window))return;let u=new SpeechSynthesisUtterance(text);u.lang=lang;let vs=speechSynthesis.getVoices();let v=vs.find(x=>x.lang.toLowerCase().startsWith(lang.toLowerCase()));if(v)u.voice=v;speechSynthesis.speak(u)}
+function announce(o){if(!voicesEnabled||!o||o.acknowledged||o.status!=='READY')return;let stamp=o.id+':'+o.status;if(lastSpoken===stamp)return;lastSpoken=stamp;speechSynthesis.cancel();speak('Order number '+o.id+' is ready. Please collect your order.','en-IN');setTimeout(()=>speak('ఆర్డర్ నంబర్ '+o.id+' సిద్ధంగా ఉంది. దయచేసి మీ ఆర్డర్ తీసుకోండి.','te-IN'),3500)}
+$('enableVoice').onclick=()=>{voicesEnabled=true;speechSynthesis.getVoices();$('liveMessage').textContent='Voice announcements enabled';$('enableVoice').textContent='Voice enabled'};
+$('testVoice').onclick=()=>{voicesEnabled=true;speechSynthesis.cancel();speak('Voice announcement test.','en-IN');setTimeout(()=>speak('వాయిస్ ప్రకటన పరీక్ష.','te-IN'),1800)};
+function renderLive(orders){let prep=orders.filter(x=>x.status==='PREPARING').slice(-5),ready=orders.filter(x=>x.status==='READY').slice(-5);$('preparingNums').textContent=prep.map(x=>x.id.split('-').pop()).join('   ')||'—';$('readyNums').textContent=ready.map(x=>x.id.split('-').pop()).join('   ')||'—';let next=ready.find(x=>!x.acknowledged);if(next){$('liveMessage').textContent='ORDER '+next.id+' — PLEASE COLLECT';announce(next)}else $('liveMessage').textContent='Please wait for your order number'}
+async function livePoll(){let data=await loadRemote();if(data&&Array.isArray(data.orders)){state.orders=data.orders;renderLive(state.orders)}else renderLive(state.orders);let pending=state.orders.find(x=>x.status==='READY'&&!x.acknowledged);if(pending&&voicesEnabled){if(!repeatTimer)repeatTimer=setInterval(()=>{let p=state.orders.find(x=>x.id===pending.id&&x.status==='READY'&&!x.acknowledged);if(p){lastSpoken='';announce(p)}else{clearInterval(repeatTimer);repeatTimer=null}},15000)}else if(repeatTimer){clearInterval(repeatTimer);repeatTimer=null}}
+if(new URLSearchParams(location.search).get('view')==='live'){$('posApp').classList.add('hidden');$('liveApp').classList.remove('hidden');$('liveTitle').textContent=(state.settings.store||'').toUpperCase()+' · ORDER STATUS';livePoll();setInterval(livePoll,5000)}else{drawMenu();drawCart();drawOrders()}
+</script></body></html>
