@@ -3,12 +3,15 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
-  <meta name="theme-color" content="#101827">
+  <meta name="theme-color" content="#4e1212">
   <meta name="description" content="SpaceQ POS — billing, kitchen and live order display">
-  <title>SpaceQ POS</title>
+  <title>Raasta Cafe · POS</title>
   <link rel="icon" href="/icons/icon.svg" type="image/svg+xml">
   <link rel="manifest" href="/manifest.webmanifest">
   <link rel="preconnect" href="https://www.gstatic.com">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;800&family=Lora:wght@400;600;700&display=swap">
   <link rel="stylesheet" href="/css/styles.css">
   <script type="module" src="/js/main.js"></script>
 </head>
@@ -16,7 +19,10 @@
   <div id="toasts" class="toasts" aria-live="polite"></div>
 
   <header class="top" id="topBar">
-    <div><strong>SPACEQ POS</strong><br><small>Billing · Kitchen · Live order display</small></div>
+    <div class="brand">
+      <img class="brand-logo" src="/icons/logo-gold.png" alt="Raasta Cafe">
+      <div class="brand-text"><strong>POINT OF SALE</strong><br><small>Billing · Kitchen · Order display</small></div>
+    </div>
     <div id="userBox" class="userbox hidden">
       <div class="userinfo"><small id="userEmail"></small><br><span id="syncState" class="sync"></span></div>
       <button class="secondary" id="signOutBtn">Sign out</button>
@@ -25,7 +31,9 @@
 
   <main id="loginApp" class="login">
     <div class="panel loginbox">
-      <h1>SpaceQ POS</h1>
+      <img class="login-logo" src="/icons/logo-ink.png" alt="Raasta Cafe">
+      <h1>POINT OF SALE</h1>
+      <div class="ornament">❖</div>
       <p class="muted">Sign in with your staff Google account.</p>
       <button id="googleSignIn" class="wide">Sign in with Google</button>
       <p id="loginMsg" class="muted login-msg">Loading…</p>
@@ -206,6 +214,7 @@
   </main>
 
   <main id="liveApp" class="live hidden">
+    <img class="live-logo" src="/icons/logo-gold.png" alt="Raasta Cafe">
     <h1 id="liveTitle">ORDER STATUS</h1>
     <div class="livegrid">
       <div class="livebox"><div class="livelabel">PREPARING</div><div id="preparingNums" class="num">—</div></div>

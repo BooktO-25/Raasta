@@ -56,6 +56,7 @@ async function boot() {
     return;
   }
 
+  loginMessage('');
   getRedirectResult(auth).catch((e) => loginMessage('Sign-in failed: ' + errText(e)));
 
   $('googleSignIn').onclick = async () => {

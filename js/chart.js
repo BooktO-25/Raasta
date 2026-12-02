@@ -1,7 +1,7 @@
 // Dependency-free SVG pie/donut chart (works offline and prints cleanly).
 import { esc } from './util.js';
 
-export const COLORS = ['#173f91', '#e4572e', '#17a398', '#f3a712', '#8e44ad', '#2e86de', '#c0392b', '#27ae60', '#94a3b8'];
+export const COLORS = ['#7a1f1f', '#d99a2b', '#1f4d45', '#b5562e', '#3f4f8c', '#8a6d3b', '#2f7a6d', '#6b2d5c', '#c9b48a'];
 
 export function pieSvg(slices, size = 220) {
   const total = slices.reduce((s, x) => s + x.value, 0);

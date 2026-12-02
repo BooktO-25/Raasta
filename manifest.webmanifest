@@ -1,12 +1,12 @@
 {
-  "name": "SpaceQ POS",
-  "short_name": "SpaceQ POS",
+  "name": "Raasta Cafe POS",
+  "short_name": "Raasta POS",
   "description": "Billing, kitchen and live order display",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",
-  "background_color": "#f3f5f9",
-  "theme_color": "#101827",
+  "background_color": "#f4ead5",
+  "theme_color": "#4e1212",
   "icons": [
     { "src": "/icons/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }
   ]
