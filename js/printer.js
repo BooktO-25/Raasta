@@ -18,6 +18,8 @@ const SERVICES = [
 const PREF_KEY = 'spaceq_printer_v1';
 export const LOGO_URL = '/icons/receipt-logo.png';
 const encoder = new TextEncoder();
+/** Pause between the kitchen ticket and the customer bill when printing both. */
+const GAP_MS = 5000;
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 function loadPrefs() {
@@ -293,6 +295,7 @@ export function buildKitchenTicket(order, { width = 48, printedAt = new Date() }
 export async function printOrder(order, store, kind = 'both') {
   const width = Number(prefs.width) || 48;
   if (kind === 'kitchen' || kind === 'both') await write(buildKitchenTicket(order, { width }));
+  if (kind === 'both') await sleep(GAP_MS); // time to tear off the kitchen ticket
   if (kind === 'customer' || kind === 'both') {
     let logo = null;
     if (prefs.logo) { try { logo = await logoRaster(width); } catch (e) { console.warn('logo', e); } }
