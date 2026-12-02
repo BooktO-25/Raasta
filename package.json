@@ -9,7 +9,7 @@
     "lint": "eslint .",
     "check": "npm run lint && node -e \"for (const f of ['vercel.json','firebase.json','firestore.indexes.json','manifest.webmanifest']) JSON.parse(require('fs').readFileSync(f,'utf8'))\" && echo OK",
     "deploy:rules": "firebase deploy --only firestore",
-    "test:rules": "firebase emulators:exec --only firestore --project spaceq-pos-test \"node --test tests/\""
+    "test:rules": "firebase emulators:exec --only firestore --project spaceq-pos-test \"node --test tests/rules.test.mjs\""
   },
   "devDependencies": {
     "@eslint/js": "^9.0.0",
