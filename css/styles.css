@@ -123,6 +123,13 @@ code { background: #f1e3c4; padding: 1px 5px; border-radius: 5px; font-size: 12p
 .tabs button.active { background: linear-gradient(180deg, var(--emerald), #163a34); border-color: var(--emerald); color: #f6e7c1; box-shadow: inset 0 2px 0 var(--gold-soft); }
 
 /* ---------- Billing ---------- */
+.chips { display: flex; flex-wrap: wrap; gap: 6px; padding: 4px 0 8px; margin-top: 4px; }
+.chip { flex: none; padding: 7px 14px; border-radius: 999px; font-size: 13px; background: #fbf3e1; color: var(--ink); border: 1px solid var(--gold-soft); box-shadow: none; }
+.chip.active { background: linear-gradient(180deg, var(--emerald), #163a34); color: #f6e7c1; border-color: var(--emerald); }
+.cat-head { grid-column: 1 / -1; margin: 10px 0 0; font-family: var(--serif); font-size: 14px; letter-spacing: .12em; text-transform: uppercase; color: var(--brand); display: flex; align-items: center; gap: 10px; }
+.cat-head::after { content: ''; flex: 1; height: 1px; background: linear-gradient(90deg, var(--gold), transparent); }
+.cat-head:first-child { margin-top: 2px; }
+#menuManage .cat-head { margin-top: 16px; }
 .menu { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px; margin-top: 8px; }
 .item {
   background: linear-gradient(180deg, #fffdf6, #f8eed7);

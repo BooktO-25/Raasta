@@ -60,6 +60,7 @@
             <input id="tableNo" placeholder="Table 04" maxlength="40" autocomplete="off">
           </label>
         </div>
+        <div id="menuCats" class="chips" role="tablist" aria-label="Menu sections"></div>
         <div id="menuGrid" class="menu"></div>
       </div>
       <div class="panel">
@@ -193,10 +194,14 @@
         <h2>Menu management</h2>
         <div class="row">
           <input id="newName" placeholder="Item name" maxlength="80" class="grow2">
+          <input id="newCat" placeholder="Section (e.g. Snacks)" maxlength="40" list="catList" class="grow">
+          <datalist id="catList"></datalist>
           <input id="newPrice" type="number" min="0" max="100000" step="1" placeholder="Price ₹" class="grow">
           <button id="addItem">Add item</button>
         </div>
         <div id="menuManage"></div>
+        <div class="notice"><b>Raasta menu card:</b> reload the full printed menu (41 items in 9 sections). This replaces every item above.
+          <div class="actions"><button id="loadRaasta" class="secondary">Replace with Raasta menu</button></div></div>
       </div>
     </section>
 

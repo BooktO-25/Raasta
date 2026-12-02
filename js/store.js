@@ -10,11 +10,26 @@ export const ORDER_TYPES = ['Dine-in', 'Takeaway', 'Delivery'];
 export const PAYMENTS = ['UPI', 'Cash', 'Card', 'Unpaid'];
 export const STATUS = { PREPARING: 'PREPARING', READY: 'READY', COLLECTED: 'COLLECTED', CANCELLED: 'CANCELLED' };
 
-const DEFAULT_MENU = [
-  { name: 'Veg Fried Rice', price: 120 }, { name: 'Chicken Fried Rice', price: 160 },
-  { name: 'Masala Dosa', price: 70 }, { name: 'Tea', price: 15 },
-  { name: 'Coffee', price: 25 }, { name: 'Veg Manchuria', price: 100 }
+/** Section order on the menu card; items within a section are listed by price. */
+export const CATEGORY_ORDER = ['Beverages', 'Snacks', 'Maggi', 'Momos', 'Fries', 'Starters', 'Rice', 'Noodles', 'Pasta'];
+
+/** Raasta Cafe menu card (Dec 2026), including the handwritten additions. */
+export const RAASTA_MENU = [
+  ...[['Irani Chai', 15], ['Special Tea', 25], ['Ginger Tea', 25], ['Lemon Tea', 25], ['Ginger Lemon Tea', 25], ['Green Tea', 25],
+    ['Coffee', 25], ['Black Coffee', 25], ['Milk', 25], ['Boost / Horlicks', 30], ['Badam Milk', 30], ['Ragi Special', 40]].map(([name, price]) => ({ name, price, category: 'Beverages' })),
+  ...[['Samosa (3 pcs)', 20], ['Malai Bun', 30], ['Cheese Corn Nuggets', 80]].map(([name, price]) => ({ name, price, category: 'Snacks' })),
+  ...[['Classic Maggi', 50], ['Veg Maggi', 65], ['Cheese Loaded Maggi', 85]].map(([name, price]) => ({ name, price, category: 'Maggi' })),
+  ...[['Mix Veg Fried Momos (6 pcs)', 90], ['Paneer Fried Momos (6 pcs)', 100], ['Corn & Cheese Momos (6 pcs)', 100]].map(([name, price]) => ({ name, price, category: 'Momos' })),
+  ...[['French Fries', 80], ['Peri Peri Fries', 90], ['Cheese Loaded Fries', 100]].map(([name, price]) => ({ name, price, category: 'Fries' })),
+  ...[['Crispy Corn', 100], ['Gobi Manchuria', 120], ['Pepper Mushroom', 140], ['Paneer Chilli', 150]].map(([name, price]) => ({ name, price, category: 'Starters' })),
+  ...[['Veg Fried Rice', 90], ['Gobi Fried Rice', 120], ['Paneer Fried Rice', 140], ['Mushroom Fried Rice', 140], ['Kaju Fried Rice', 150]].map(([name, price]) => ({ name, price, category: 'Rice' })),
+  ...[['Veg Noodles', 80], ['Gobi Noodles', 110], ['Paneer Noodles', 130], ['Kaju Noodles', 140], ['Mushroom Noodles', 140]].map(([name, price]) => ({ name, price, category: 'Noodles' })),
+  ...[['Classic White Sauce Pasta', 100], ['Italian Red Sauce Pasta', 100], ['Cheese Loaded Pasta', 120]].map(([name, price]) => ({ name, price, category: 'Pasta' }))
 ];
+
+// Items the first versions of the app seeded as a placeholder menu.
+const SAMPLE_NAMES = ['Veg Fried Rice', 'Chicken Fried Rice', 'Masala Dosa', 'Tea', 'Coffee', 'Veg Manchuria'];
+export const isSampleMenu = (menu) => menu.length > 0 && menu.every((m) => SAMPLE_NAMES.includes(m.name) && !m.category);
 
 const me = () => (auth.currentUser?.email || '').toLowerCase();
 
@@ -64,18 +79,25 @@ export function watchSettings(onData, onError) {
 
 // ---------- Menu & settings (owner only, enforced by rules) ----------
 
-export function seedMenu() {
+/** Deletes every current menu item and writes the given list in one atomic batch. */
+export function replaceMenu(current, items = RAASTA_MENU) {
   const batch = writeBatch(db);
-  DEFAULT_MENU.forEach((item) => batch.set(doc(collection(db, 'menu')), item));
+  current.forEach((m) => batch.delete(doc(db, 'menu', m.id)));
+  items.forEach((item) => batch.set(doc(collection(db, 'menu')), item));
   return batch.commit();
 }
 
-export function addMenuItem(name, price) {
+export const seedMenu = () => replaceMenu([], RAASTA_MENU);
+
+export function addMenuItem(name, price, category) {
   name = String(name || '').trim().slice(0, 80);
+  category = String(category || '').trim().slice(0, 40);
   price = Number(price);
   if (!name) throw new Error('Enter an item name');
   if (!Number.isFinite(price) || price < 0 || price > 100000) throw new Error('Enter a valid price');
-  return addDoc(collection(db, 'menu'), { name, price: Math.round(price * 100) / 100 });
+  const item = { name, price: Math.round(price * 100) / 100 };
+  if (category) item.category = category;
+  return addDoc(collection(db, 'menu'), item);
 }
 
 export const deleteMenuItem = (id) => deleteDoc(doc(db, 'menu', id));

@@ -2,11 +2,11 @@
 import { $, esc, money, toast, errText, isToday } from './util.js';
 import {
   STATUS, createOrder, markReady, acknowledge, markCollected, cancelOrder,
-  addMenuItem, deleteMenuItem, saveStoreName, seedMenu
+  addMenuItem, deleteMenuItem, saveStoreName, seedMenu, replaceMenu, isSampleMenu, CATEGORY_ORDER, RAASTA_MENU
 } from './store.js';
 import * as printer from './printer.js';
 
-const state = { menu: [], orders: [], store: 'Restaurant', cart: new Map(), role: 'staff', filter: 'active', seeded: false };
+const state = { menu: [], orders: [], store: 'Restaurant', cart: new Map(), role: 'staff', filter: 'active', seeded: false, cat: 'All' };
 let wired = false;
 
 export function initPos({ role }) {
@@ -20,9 +20,16 @@ export function setMenu(menu, meta) {
   state.menu = menu;
   // Prune cart lines for items that no longer exist.
   for (const name of state.cart.keys()) if (!menu.some((m) => m.name === name)) state.cart.delete(name);
-  if (!menu.length && !meta.fromCache && state.role === 'owner' && !state.seeded) {
-    state.seeded = true;
-    seedMenu().catch((e) => console.error('seed', e));
+  if (state.role === 'owner' && !meta.fromCache && !state.seeded) {
+    if (!menu.length) {
+      state.seeded = true;
+      seedMenu().catch((e) => console.error('seed', e));
+    } else if (isSampleMenu(menu)) {
+      // Swap the old placeholder items for the real Raasta menu card, once.
+      state.seeded = true;
+      replaceMenu(menu, RAASTA_MENU).then(() => toast('Raasta menu loaded (' + RAASTA_MENU.length + ' items)', 'ok'))
+        .catch((e) => console.error('replace menu', e));
+    }
   }
   renderMenu(); renderCart();
 }
@@ -38,14 +45,40 @@ export function setStore({ name }) {
 
 function renderAll() { renderMenu(); renderCart(); renderOrders(); }
 
-function renderMenu() {
-  $('menuGrid').innerHTML = state.menu.map((x) =>
-    `<button class="item" data-add="${esc(x.name)}"><b>${esc(x.name)}</b><span class="muted">${money(x.price)}</span></button>`
-  ).join('') || '<p class="muted">No menu items yet.' + (state.role === 'owner' ? ' Add some in Menu setup.' : ' Ask the owner to add items.') + '</p>';
+const catOf = (m) => m.category || 'Other';
+const catRank = (c) => { const i = CATEGORY_ORDER.indexOf(c); return i < 0 ? CATEGORY_ORDER.length : i; };
 
-  $('menuManage').innerHTML = state.menu.map((x) =>
+/** Menu in card order: section, then price, then name. */
+function sortedMenu() {
+  return state.menu.slice().sort((a, b) => catRank(catOf(a)) - catRank(catOf(b)) || catOf(a).localeCompare(catOf(b)) || a.price - b.price || a.name.localeCompare(b.name));
+}
+
+function categories() {
+  return [...new Set(sortedMenu().map(catOf))];
+}
+
+const tile = (x) => `<button class="item" data-add="${esc(x.name)}"><b>${esc(x.name)}</b><span class="muted">${money(x.price)}</span></button>`;
+
+function renderMenu() {
+  const menu = sortedMenu();
+  const cats = categories();
+  if (state.cat !== 'All' && !cats.includes(state.cat)) state.cat = 'All';
+  $('menuCats').innerHTML = cats.length > 1
+    ? ['All', ...cats].map((c) => `<button class="chip ${c === state.cat ? 'active' : ''}" data-cat="${esc(c)}" role="tab" aria-selected="${c === state.cat}">${esc(c)}</button>`).join('')
+    : '';
+
+  if (!menu.length) {
+    $('menuGrid').innerHTML = '<p class="muted">No menu items yet.' + (state.role === 'owner' ? ' Add some in Menu setup.' : ' Ask the owner to add items.') + '</p>';
+  } else if (state.cat === 'All' && cats.length > 1) {
+    $('menuGrid').innerHTML = cats.map((c) => `<h4 class="cat-head">${esc(c)}</h4>` + menu.filter((m) => catOf(m) === c).map(tile).join('')).join('');
+  } else {
+    $('menuGrid').innerHTML = menu.filter((m) => state.cat === 'All' || catOf(m) === state.cat).map(tile).join('');
+  }
+
+  $('catList').innerHTML = [...new Set([...CATEGORY_ORDER, ...cats.filter((c) => c !== 'Other')])].map((c) => `<option value="${esc(c)}">`).join('');
+  $('menuManage').innerHTML = cats.map((c) => `<h4 class="cat-head">${esc(c)}</h4>` + menu.filter((m) => catOf(m) === c).map((x) =>
     `<div class="line"><span>${esc(x.name)} · ${money(x.price)}</span><button class="danger" data-del="${esc(x.id)}" data-name="${esc(x.name)}">Delete</button></div>`
-  ).join('');
+  ).join('')).join('');
 }
 
 function cartLines() {
@@ -244,7 +277,7 @@ function wire() {
 
   $('addItem').onclick = () => {
     try {
-      run(addMenuItem($('newName').value, $('newPrice').value), 'Could not add item', 'Item added');
+      run(addMenuItem($('newName').value, $('newPrice').value, $('newCat').value), 'Could not add item', 'Item added');
       $('newName').value = ''; $('newPrice').value = ''; $('newName').focus();
     } catch (e) { toast(e.message, 'error'); }
   };
@@ -255,6 +288,18 @@ function wire() {
     if (!b || !confirm('Delete "' + b.dataset.name + '" from the menu?')) return;
     run(deleteMenuItem(b.dataset.del), 'Could not delete item', 'Item deleted');
   });
+
+  $('menuCats').addEventListener('click', (e) => {
+    const c = e.target.closest('[data-cat]');
+    if (!c) return;
+    state.cat = c.dataset.cat;
+    renderMenu();
+  });
+
+  $('loadRaasta').onclick = () => {
+    if (!confirm('Replace ALL ' + state.menu.length + ' menu items with the Raasta menu card (' + RAASTA_MENU.length + ' items)?')) return;
+    run(replaceMenu(state.menu, RAASTA_MENU), 'Could not load menu', 'Raasta menu loaded');
+  };
 
   $('saveSettings').onclick = () => run(saveStoreName($('storeName').value), 'Could not save', 'Saved');
 
