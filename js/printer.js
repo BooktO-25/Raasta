@@ -23,11 +23,12 @@ const GAP_MS = 5000;
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 function loadPrefs() {
-  const defaults = { width: 48, onSave: 'both', logo: true, fallback: 'dialog', chunk: 100, deviceId: null, deviceName: '' };
+  const defaults = { width: 32, widthSet: false, onSave: 'both', logo: true, fallback: 'dialog', chunk: 100, deviceId: null, deviceName: '' };
   try {
     const saved = JSON.parse(localStorage.getItem(PREF_KEY) || '{}');
     if (saved.copies && !saved.onSave) saved.onSave = Number(saved.copies) === 2 ? 'both' : 'customer';
     delete saved.copies;
+    if (!saved.widthSet) delete saved.width; // old builds saved 80 mm by default; most mobile printers are 58 mm
     return { ...defaults, ...saved };
   } catch { return defaults; }
 }
@@ -221,7 +222,7 @@ export function rasterFromPixels(px, w, h) {
 const logoCache = new Map();
 /** Loads the receipt logo and converts it to printer dots for the given paper width. */
 export function logoRaster(paperChars) {
-  const dots = paperChars >= 48 ? 400 : 288; // 80 mm ≈ 576 dots wide, 58 mm ≈ 384
+  const dots = paperChars >= 48 ? 352 : 240; // 80 mm ≈ 576 dots wide, 58 mm ≈ 384
   if (!logoCache.has(dots)) {
     const job = (async () => {
       const img = new Image();
@@ -242,49 +243,64 @@ export function logoRaster(paperChars) {
   return logoCache.get(dots);
 }
 
-const when = (d) => d.toLocaleString('en-IN', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+const when = (d) => d.toLocaleString('en-IN', { day: '2-digit', month: 'short', hour: 'numeric', minute: '2-digit' });
 const shortNo = (id) => String(id).split('-').pop();
+const amt = (n) => Number(n || 0).toLocaleString('en-IN', { maximumFractionDigits: 2 });
+const centerPad = (s, w) => { s = ascii(s); const l = Math.max(0, Math.floor((w - s.length) / 2)); return ' '.repeat(l) + s; };
+/** Vintage divider:  ~~~~~~~~~~~~  *  ~~~~~~~~~~~~ */
+const flourish = (w) => { const side = Math.max(2, Math.floor((w - 5) / 2)); return '~'.repeat(side) + '  *  ' + '~'.repeat(side); };
 
-/** Customer bill: logo (or store name), items with prices, total, payment. */
-export function buildCustomerBill(order, { store = 'Restaurant', width = 48, logo = null, printedAt = new Date() } = {}) {
+/** Three columns: item name (wraps), qty, amount. */
+function itemRow(p, name, qty, total) {
+  const qW = 4; const aW = 8; const nW = p.width - qW - aW;
+  const lines = wrap(name, nW);
+  lines.forEach((l, i) => {
+    if (i === 0) p.line(l.padEnd(nW) + String(qty).padStart(qW) + amt(total).padStart(aW));
+    else p.line('  ' + l);
+  });
+}
+
+/** Customer bill: logo, one-line order info, item table, total. */
+export function buildCustomerBill(order, { store = 'Restaurant', width = 32, logo = null, printedAt = new Date() } = {}) {
   const p = new EscPos(width);
+  const meta = [order.type, order.table, when(printedAt)].filter(Boolean).join(' | ');
   p.init().center();
-  if (logo?.length) p.image(logo).feed(1);
+  if (logo?.length) p.image(logo);
   else p.bold(true).size(2).line(store).size(1).bold(false);
-  if (order.status === 'CANCELLED') p.bold(true).line('*** CANCELLED ***').bold(false);
-  p.line('BILL');
-  p.bold(true).size(2).line('Order #' + shortNo(order.id)).size(1).bold(false);
-  p.line(order.id).line(when(printedAt)).line(order.type + (order.table ? ' - ' + order.table : ''));
+  p.line(flourish(width));
+  if (order.status === 'CANCELLED') p.bold(true).line('** CANCELLED **').bold(false);
+  p.bold(true).size(1, 2).line('Order #' + shortNo(order.id)).size(1).bold(false);
+  p.line(meta);
   p.left().rule();
-  for (const it of order.items || []) p.lr(`${it.name} x${it.qty}`, rs(it.price * it.qty));
+  const nW = width - 12;
+  p.bold(true).line('Item'.padEnd(nW) + 'Qty'.padStart(4) + 'Amt'.padStart(8)).bold(false);
+  for (const it of order.items || []) itemRow(p, it.name, it.qty, it.price * it.qty);
   p.rule();
   p.bold(true).size(1, 2).lr('TOTAL', rs(order.total)).size(1).bold(false);
-  p.lr('Payment', order.payment);
-  p.rule();
-  p.center().line('Thank you! Visit again.');
-  p.feed(4).cut();
+  p.lr('Paid by', order.payment);
+  p.center().line(flourish(width));
+  p.line('Thank you, visit again!');
+  p.feed(3).cut();
   return p.bytes();
 }
 
-/** Kitchen ticket (KOT): big order number and items, no prices. */
-export function buildKitchenTicket(order, { width = 48, printedAt = new Date() } = {}) {
+/** Kitchen ticket (KOT): order number, table, items in tall bold text. No prices. */
+export function buildKitchenTicket(order, { width = 32, printedAt = new Date() } = {}) {
   const p = new EscPos(width);
-  const half = Math.floor(width / 2);
+  const count = (order.items || []).reduce((n, it) => n + Number(it.qty || 0), 0);
   p.init().center();
-  p.bold(true).line('KITCHEN ORDER TICKET');
-  if (order.status === 'CANCELLED') p.size(2).line('CANCELLED').size(1);
-  p.size(2, 2).line('#' + shortNo(order.id)).size(1);
-  p.size(2, 1).line(order.type + (order.table ? ' ' + order.table : '')).size(1).bold(false);
-  p.line(when(printedAt) + '  ' + order.id);
+  p.bold(true).size(2).line('KOT #' + shortNo(order.id)).size(1);
+  p.line([order.type, order.table].filter(Boolean).join(' | ')).bold(false);
+  p.line(when(printedAt));
+  if (order.status === 'CANCELLED') p.bold(true).size(1, 2).line('** CANCELLED **').size(1).bold(false);
   p.left().rule('=');
-  p.bold(true).size(2, 2);
+  p.bold(true).size(1, 2);
   for (const it of order.items || []) {
-    wrap(`${it.qty} x ${it.name}`, half).forEach((l, i) => p.line(i ? '    ' + l : l));
+    wrap(`${it.qty} x ${it.name}`, width).forEach((l, i) => p.line(i ? '    ' + l : l));
   }
   p.size(1).bold(false).rule('=');
-  const count = (order.items || []).reduce((n, it) => n + Number(it.qty || 0), 0);
-  p.lr('Items', String(count));
-  p.feed(4).cut();
+  p.line(centerPad(count + (count === 1 ? ' item' : ' items'), width));
+  p.feed(3).cut();
   return p.bytes();
 }
 
@@ -293,7 +309,7 @@ export function buildKitchenTicket(order, { width = 48, printedAt = new Date() }
  * The kitchen ticket prints first so the kitchen can start while the bill is handed over.
  */
 export async function printOrder(order, store, kind = 'both') {
-  const width = Number(prefs.width) || 48;
+  const width = Number(prefs.width) || 32;
   if (kind === 'kitchen' || kind === 'both') await write(buildKitchenTicket(order, { width }));
   if (kind === 'both') await sleep(GAP_MS); // time to tear off the kitchen ticket
   if (kind === 'customer' || kind === 'both') {

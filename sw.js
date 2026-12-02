@@ -1,6 +1,6 @@
 // Service worker: keeps the app shell available offline.
 // Network-first, so a new deploy is picked up on the next load; cache is only the fallback.
-const CACHE = 'spaceq-pos-v6';
+const CACHE = 'spaceq-pos-v7';
 const SHELL = [
   '/', '/index.html', '/css/styles.css', '/manifest.webmanifest', '/icons/icon.svg', '/icons/receipt-logo.png', '/icons/logo-ink.png', '/icons/logo-gold.png',
   '/js/main.js', '/js/pos.js', '/js/live.js', '/js/store.js', '/js/firebase.js',

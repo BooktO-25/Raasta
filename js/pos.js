@@ -157,7 +157,7 @@ function wirePrinter() {
   $('prnLogo').checked = Boolean(p.logo);
   $('prnFallback').value = p.fallback;
   $('prnHelp').textContent = printer.helpText();
-  $('prnWidth').onchange = (e) => { p.width = Number(e.target.value); printer.savePrefs(); };
+  $('prnWidth').onchange = (e) => { p.width = Number(e.target.value); p.widthSet = true; printer.savePrefs(); };
   $('prnOnSave').onchange = (e) => { p.onSave = e.target.value; printer.savePrefs(); };
   $('prnLogo').onchange = (e) => { p.logo = e.target.checked; printer.savePrefs(); };
   $('prnFallback').onchange = (e) => { p.fallback = e.target.value; printer.savePrefs(); };
