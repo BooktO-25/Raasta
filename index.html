@@ -36,6 +36,7 @@
     <nav class="tabs">
       <button class="active" data-tab="billing">Billing</button>
       <button class="secondary" data-tab="orders">Orders &amp; Kitchen</button>
+      <button class="secondary hidden" data-tab="reports" data-owner-only>Reports</button>
       <button class="secondary hidden" data-tab="menu" data-owner-only>Menu setup</button>
       <button class="secondary hidden" data-tab="settings" data-owner-only>Settings</button>
     </nav>
@@ -82,6 +83,74 @@
       </div>
     </section>
 
+    <section id="reports" class="tab hidden">
+      <div class="panel">
+        <div class="panel-head">
+          <h2 id="rpTitle">Sales report</h2>
+          <div class="export-bar" role="group" aria-label="Export report">
+            <span class="muted">Export:</span>
+            <button id="exXlsx" class="secondary">Excel</button>
+            <button id="exCsv" class="secondary">CSV</button>
+            <button id="exPdf" class="secondary">PDF</button>
+            <button id="exTxt" class="secondary">TXT</button>
+            <button id="exSheets" class="secondary">Google Sheets</button>
+          </div>
+        </div>
+        <div class="row filters">
+          <label class="field">Period
+            <select id="rpPreset">
+              <option value="today">Today</option>
+              <option value="yesterday">Yesterday</option>
+              <option value="7d">Last 7 days</option>
+              <option value="30d">Last 30 days</option>
+              <option value="month">This month</option>
+              <option value="lastmonth">Last month</option>
+              <option value="custom">Custom range</option>
+            </select>
+          </label>
+          <label class="field">From <input type="date" id="rpFrom"></label>
+          <label class="field">To <input type="date" id="rpTo"></label>
+          <label class="field">Payment
+            <select id="rpPay"><option value="">All</option><option>UPI</option><option>Cash</option><option>Card</option><option>Unpaid</option></select>
+          </label>
+          <button id="rpLoad" class="filter-btn">Show</button>
+        </div>
+        <p id="rpStatus" class="muted"></p>
+        <p id="rpSheetLink" class="sheet-link"></p>
+        <div id="rpCards" class="cards"></div>
+      </div>
+
+      <div class="grid2">
+        <div class="panel">
+          <div class="panel-head">
+            <h3>Top-selling items</h3>
+            <select id="rpMetric" aria-label="Chart by">
+              <option value="qty">By quantity</option>
+              <option value="revenue">By sales ₹</option>
+            </select>
+          </div>
+          <div id="rpPie" class="pie-wrap"></div>
+        </div>
+        <div class="panel">
+          <h3>Item-wise sales</h3>
+          <div id="rpItems" class="table-wrap"></div>
+        </div>
+      </div>
+
+      <div id="rpDailyPanel" class="panel hidden">
+        <h3>Day-wise sales</h3>
+        <div id="rpDaily" class="table-wrap"></div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-head">
+          <h3>Bills <span id="rpBillCount" class="muted"></span></h3>
+          <input id="rpSearch" class="search" placeholder="Search bill no., item or table" autocomplete="off">
+        </div>
+        <div id="rpBills" class="table-wrap"></div>
+      </div>
+    </section>
+
     <section id="menu" class="tab hidden">
       <div class="panel">
         <h2>Menu management</h2>
@@ -123,6 +192,7 @@
   </main>
 
   <div id="printArea" class="ticket hidden"></div>
+  <div id="reportPrint" class="report-print"></div>
 
   <noscript><p class="center">SpaceQ POS needs JavaScript enabled.</p></noscript>
   <script>

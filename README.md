@@ -10,6 +10,7 @@ Restaurant billing, kitchen order status and a live TV order display.
 - Google sign-in, limited to an allowlist of staff emails, with **owner** and **staff** roles
 - Billing with 80mm thermal ticket printing
 - Order numbers shared across all devices, restarting at 001 every day
+- **Reports** (owner): any date or date range, summary cards, top-selling items pie chart, item-wise / day-wise / bill-wise tables, export to Excel, CSV, PDF, TXT or Google Sheets
 - Kitchen screen with live status updates (Preparing → Ready → Collected, or Cancelled) and a daily sales summary by payment mode
 - TV display with English + Telugu voice announcements that repeat until staff acknowledge; keeps the screen awake
 - Works offline: orders save on the device and sync when the internet returns
@@ -26,6 +27,9 @@ js/store.js             All Firestore reads/writes (data layer)
 js/firebase.js          Firebase initialisation
 js/firebase-config.js   Your Firebase web config  ← edit this
 js/sdk.js               Pins the Firebase SDK version
+js/reports.js           Sales reports screen
+js/export.js            Excel / CSV / PDF / TXT / Google Sheets export
+js/chart.js             Dependency-free SVG pie chart
 js/util.js              Shared helpers (escaping, toasts, money)
 sw.js                   Service worker (offline app shell)
 manifest.webmanifest    PWA manifest
@@ -47,12 +51,17 @@ vercel.json             Security headers
 
 The config values are public identifiers, not secrets. Access is enforced by `firestore.rules`.
 
+## Google Sheets export (one time)
+Enable the Google Sheets API for the Firebase project: https://console.cloud.google.com/apis/library/sheets.googleapis.com?project=rasta-pos → **Enable**.
+On first export, Google asks permission to create files in your Drive (`drive.file` scope — the app can only see sheets it creates). The new sheet opens from the link shown in Reports.
+
 ## Roles
 | | Staff | Owner |
 |---|---|---|
 | Take orders, print bills | ✓ | ✓ |
 | Update order status, cancel orders | ✓ | ✓ |
 | Edit menu, restaurant name | | ✓ |
+| Reports and exports | | ✓ |
 | Delete a bill | never | never |
 | Add/remove staff | Firebase console only | Firebase console only |
 

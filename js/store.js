@@ -1,7 +1,7 @@
 // Data layer: every Firestore read/write goes through here.
 import { db, auth } from './firebase.js';
 import {
-  collection, doc, onSnapshot, setDoc, addDoc, updateDoc, deleteDoc, getDoc,
+  collection, doc, onSnapshot, setDoc, addDoc, updateDoc, deleteDoc, getDoc, getDocs,
   runTransaction, query, orderBy, where, writeBatch, Timestamp
 } from './sdk.js';
 import { dayKey, withTimeout } from './util.js';
@@ -44,6 +44,16 @@ export function watchOrders(hours, onData, onError) {
   return onSnapshot(q, { includeMetadataChanges: true }, (snap) => {
     onData(snap.docs.map(toOrder), snap.metadata);
   }, onError);
+}
+
+/** One-off fetch of orders created in [from, to). Used by reports. */
+export async function fetchOrders(from, to) {
+  const q = query(collection(db, 'orders'),
+    where('createdAt', '>=', Timestamp.fromDate(from)),
+    where('createdAt', '<', Timestamp.fromDate(to)),
+    orderBy('createdAt'));
+  const snap = await getDocs(q);
+  return snap.docs.map(toOrder);
 }
 
 export function watchSettings(onData, onError) {

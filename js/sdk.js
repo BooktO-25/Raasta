@@ -6,6 +6,7 @@ export {
   signInWithPopup,
   signInWithRedirect,
   getRedirectResult,
+  reauthenticateWithPopup,
   onAuthStateChanged,
   signOut
 } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
@@ -22,6 +23,7 @@ export {
   updateDoc,
   deleteDoc,
   getDoc,
+  getDocs,
   runTransaction,
   query,
   orderBy,

@@ -5,6 +5,7 @@ import { signInWithPopup, signInWithRedirect, getRedirectResult, onAuthStateChan
 import { getStaff, watchMenu, watchOrders, watchSettings } from './store.js';
 import { initPos, setMenu, setOrders, setStore } from './pos.js';
 import { initLive, setLiveOrders, setLiveStore } from './live.js';
+import { initReports } from './reports.js';
 
 const isLive = new URLSearchParams(location.search).get('view') === 'live';
 let unsubs = [];
@@ -98,7 +99,7 @@ async function boot() {
 
     $('userEmail').textContent = email + (staff.role === 'owner' ? ' · owner' : '');
     startSync();
-    if (isLive) { initLive(); show('live'); } else { initPos(staff); show('pos'); }
+    if (isLive) { initLive(); show('live'); } else { initPos(staff); if (staff.role === 'owner') initReports(); show('pos'); }
   });
 }
 
