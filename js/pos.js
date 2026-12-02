@@ -70,7 +70,8 @@ function orderActions(o) {
   }
   if (o.status === STATUS.READY && !o.acknowledged) b.push(`<button data-act="ack" data-id="${esc(o.id)}" class="secondary">Acknowledge</button>`);
   if (o.status === STATUS.READY) b.push(`<button data-act="collected" data-id="${esc(o.id)}" class="secondary">Collected</button>`);
-  b.push(`<button data-act="reprint" data-id="${esc(o.id)}" class="secondary">Reprint</button>`);
+  b.push(`<button data-act="print-kitchen" data-id="${esc(o.id)}" class="secondary">Print KOT</button>`);
+  b.push(`<button data-act="print-customer" data-id="${esc(o.id)}" class="secondary">Print bill</button>`);
   return b.join('');
 }
 
@@ -93,28 +94,51 @@ function renderOrders() {
     + (Object.keys(byPay).length ? ' <span class="muted">(' + Object.entries(byPay).map(([k, v]) => esc(k) + ' ' + money(v)).join(' · ') + ')</span>' : '');
 }
 
-function dialogPrint(o) {
-  $('printArea').innerHTML = `<h2>${esc(state.store || 'RESTAURANT')}</h2><p>KITCHEN ORDER / CUSTOMER BILL</p><p><b>${esc(o.id)}</b></p>
-    <p>${new Date().toLocaleString()}</p><p>${esc(o.type)} ${esc(o.table || '')}</p><hr>`
+const LOGO = new Image();
+LOGO.src = printer.LOGO_URL; // preload so it is ready when the print dialog opens
+
+function customerHtml(o) {
+  const head = printer.prefs.logo && LOGO.complete && LOGO.naturalWidth
+    ? `<img class="tk-logo" src="${printer.LOGO_URL}" alt="">`
+    : `<h2>${esc(state.store || 'RESTAURANT')}</h2>`;
+  return `<div class="tk">${head}${o.status === STATUS.CANCELLED ? '<p><b>*** CANCELLED ***</b></p>' : ''}<p>BILL</p>
+    <p class="tk-no">Order #${esc(o.id.split('-').pop())}</p><p>${esc(o.id)}<br>${new Date().toLocaleString('en-IN')}<br>${esc(o.type)} ${esc(o.table || '')}</p><hr>`
     + o.items.map((x) => `<div class="trow"><span>${esc(x.name)} x ${x.qty}</span><b>${money(x.price * x.qty)}</b></div>`).join('')
-    + `<hr><div class="trow"><b>TOTAL</b><b>${money(o.total)}</b></div><p>Payment: ${esc(o.payment)}</p><p>Thank you!</p>`;
+    + `<hr><div class="trow tk-total"><b>TOTAL</b><b>${money(o.total)}</b></div><div class="trow"><span>Payment</span><span>${esc(o.payment)}</span></div><hr><p>Thank you! Visit again.</p></div>`;
+}
+
+function kitchenHtml(o) {
+  const count = o.items.reduce((n, x) => n + Number(x.qty || 0), 0);
+  return `<div class="tk tk-kitchen"><p><b>KITCHEN ORDER TICKET</b></p>${o.status === STATUS.CANCELLED ? '<p class="tk-big">CANCELLED</p>' : ''}
+    <p class="tk-big">#${esc(o.id.split('-').pop())}</p><p class="tk-mid">${esc(o.type)} ${esc(o.table || '')}</p>
+    <p>${new Date().toLocaleString('en-IN')} · ${esc(o.id)}</p><hr>`
+    + o.items.map((x) => `<p class="tk-item">${Number(x.qty)} x ${esc(x.name)}</p>`).join('')
+    + `<hr><div class="trow"><span>Items</span><b>${count}</b></div></div>`;
+}
+
+function dialogPrint(o, kind) {
+  const parts = [];
+  if (kind === 'kitchen' || kind === 'both') parts.push(kitchenHtml(o));
+  if (kind === 'customer' || kind === 'both') parts.push(customerHtml(o));
+  $('printArea').innerHTML = parts.join('<div class="tk-break"></div>');
   $('printArea').classList.remove('hidden');
   window.print();
   $('printArea').classList.add('hidden');
 }
 
 /** Bluetooth printer first (no pop-up); otherwise the print dialog, depending on settings. */
-async function printOrder(o) {
+async function printOrder(o, kind = printer.prefs.onSave) {
+  if (kind === 'none') return;
   const st = printer.status();
   if (st.supported && (st.connected || st.remembered)) {
-    try { await printer.printOrder(o, state.store); return; }
+    try { await printer.printOrder(o, state.store, kind); return; }
     catch (e) {
       console.error('bt print', e);
       toast('Bluetooth print failed: ' + errText(e), 'error', 7000);
     }
   }
-  if (printer.prefs.fallback === 'dialog') dialogPrint(o);
-  else toast('Not printed. Use Reprint in Orders & Kitchen.', 'info', 5000);
+  if (printer.prefs.fallback === 'dialog') dialogPrint(o, kind);
+  else toast('Not printed. Use Print KOT / Print bill in Orders & Kitchen.', 'info', 5000);
 }
 
 function renderPrinter(st) {
@@ -129,11 +153,13 @@ function renderPrinter(st) {
 function wirePrinter() {
   const p = printer.prefs;
   $('prnWidth').value = String(p.width);
-  $('prnCopies').value = String(p.copies);
+  $('prnOnSave').value = p.onSave;
+  $('prnLogo').checked = Boolean(p.logo);
   $('prnFallback').value = p.fallback;
   $('prnHelp').textContent = printer.helpText();
   $('prnWidth').onchange = (e) => { p.width = Number(e.target.value); printer.savePrefs(); };
-  $('prnCopies').onchange = (e) => { p.copies = Number(e.target.value); printer.savePrefs(); };
+  $('prnOnSave').onchange = (e) => { p.onSave = e.target.value; printer.savePrefs(); };
+  $('prnLogo').onchange = (e) => { p.logo = e.target.checked; printer.savePrefs(); };
   $('prnFallback').onchange = (e) => { p.fallback = e.target.value; printer.savePrefs(); };
   $('prnConnect').onclick = async () => {
     try { await printer.connect(); toast('Printer connected', 'ok'); }
@@ -193,7 +219,7 @@ function wire() {
     } catch (e) {
       toast('Could not create order: ' + errText(e), 'error', 6000);
     } finally {
-      btn.textContent = 'Save bill & print';
+      btn.textContent = 'Save & print';
       renderCart();
     }
   };
@@ -203,9 +229,9 @@ function wire() {
     if (!b) return;
     const id = b.dataset.id;
     const act = b.dataset.act;
-    if (act === 'reprint') {
+    if (act === 'print-kitchen' || act === 'print-customer') {
       const o = state.orders.find((x) => x.id === id);
-      if (o) printOrder(o);
+      if (o) printOrder(o, act === 'print-kitchen' ? 'kitchen' : 'customer');
       return;
     }
     if (act === 'cancel' && !confirm('Cancel order ' + id + '?')) return;

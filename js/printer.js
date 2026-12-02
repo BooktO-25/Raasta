@@ -16,12 +16,18 @@ const SERVICES = [
 ];
 
 const PREF_KEY = 'spaceq_printer_v1';
+export const LOGO_URL = '/icons/receipt-logo.png';
 const encoder = new TextEncoder();
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 function loadPrefs() {
-  const defaults = { width: 48, copies: 1, fallback: 'dialog', chunk: 100, deviceId: null, deviceName: '' };
-  try { return { ...defaults, ...JSON.parse(localStorage.getItem(PREF_KEY) || '{}') }; } catch { return defaults; }
+  const defaults = { width: 48, onSave: 'both', logo: true, fallback: 'dialog', chunk: 100, deviceId: null, deviceName: '' };
+  try {
+    const saved = JSON.parse(localStorage.getItem(PREF_KEY) || '{}');
+    if (saved.copies && !saved.onSave) saved.onSave = Number(saved.copies) === 2 ? 'both' : 'customer';
+    delete saved.copies;
+    return { ...defaults, ...saved };
+  } catch { return defaults; }
 }
 export const prefs = loadPrefs();
 export function savePrefs() { try { localStorage.setItem(PREF_KEY, JSON.stringify(prefs)); } catch { /* storage unavailable */ } }
@@ -163,6 +169,7 @@ export class EscPos {
   size(w = 1, h = w) { return this.raw(0x1d, 0x21, ((w - 1) << 4) | (h - 1)); }
   rule(ch = '-') { return this.line(ch.repeat(this.width)); }
   feed(n = 1) { return this.raw(0x1b, 0x64, n); }
+  image(bytes) { if (bytes?.length) this.parts.push(bytes); return this; }
   cut() { return this.raw(0x1d, 0x56, 0x42, 0x00); }
   /** Left text and right-aligned amount on one line; long left text wraps. */
   lr(left, right, width = this.width) {
@@ -183,17 +190,69 @@ export class EscPos {
   }
 }
 
-export function buildTicket(order, { store = 'Restaurant', width = 48, copyLabel = '', printedAt = new Date() } = {}) {
+const concat = (parts) => {
+  const out = new Uint8Array(parts.reduce((n, p) => n + p.length, 0));
+  let o = 0;
+  for (const p of parts) { out.set(p, o); o += p.length; }
+  return out;
+};
+
+/** RGBA pixels → ESC/POS raster image (GS v 0), sent in 128-row bands so small printer buffers cope. */
+export function rasterFromPixels(px, w, h) {
+  const bpr = Math.ceil(w / 8);
+  const parts = [];
+  for (let y0 = 0; y0 < h; y0 += 128) {
+    const rows = Math.min(128, h - y0);
+    const data = new Uint8Array(bpr * rows);
+    for (let y = 0; y < rows; y++) {
+      for (let x = 0; x < w; x++) {
+        const i = ((y0 + y) * w + x) * 4;
+        const lum = 0.299 * px[i] + 0.587 * px[i + 1] + 0.114 * px[i + 2];
+        if (px[i + 3] > 127 && lum < 128) data[y * bpr + (x >> 3)] |= 0x80 >> (x & 7);
+      }
+    }
+    parts.push(Uint8Array.from([0x1d, 0x76, 0x30, 0x00, bpr & 255, bpr >> 8, rows & 255, rows >> 8]), data);
+  }
+  return concat(parts);
+}
+
+const logoCache = new Map();
+/** Loads the receipt logo and converts it to printer dots for the given paper width. */
+export function logoRaster(paperChars) {
+  const dots = paperChars >= 48 ? 400 : 288; // 80 mm ≈ 576 dots wide, 58 mm ≈ 384
+  if (!logoCache.has(dots)) {
+    const job = (async () => {
+      const img = new Image();
+      img.src = LOGO_URL;
+      await img.decode();
+      const w = dots;
+      const h = Math.round((img.naturalHeight * w) / img.naturalWidth);
+      const c = document.createElement('canvas');
+      c.width = w; c.height = h;
+      const ctx = c.getContext('2d');
+      ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, w, h);
+      ctx.drawImage(img, 0, 0, w, h);
+      return rasterFromPixels(ctx.getImageData(0, 0, w, h).data, w, h);
+    })();
+    job.catch(() => logoCache.delete(dots));
+    logoCache.set(dots, job);
+  }
+  return logoCache.get(dots);
+}
+
+const when = (d) => d.toLocaleString('en-IN', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+const shortNo = (id) => String(id).split('-').pop();
+
+/** Customer bill: logo (or store name), items with prices, total, payment. */
+export function buildCustomerBill(order, { store = 'Restaurant', width = 48, logo = null, printedAt = new Date() } = {}) {
   const p = new EscPos(width);
-  const shortNo = String(order.id).split('-').pop();
   p.init().center();
-  p.bold(true).size(2).line(store).size(1).bold(false);
-  if (copyLabel) p.line(copyLabel);
-  p.line(order.status === 'CANCELLED' ? '*** CANCELLED ***' : 'KITCHEN ORDER / BILL');
-  p.feed(1).bold(true).size(2).line('Order #' + shortNo).size(1).bold(false);
-  p.line(order.id);
-  p.line(printedAt.toLocaleString('en-IN', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }));
-  p.line(order.type + (order.table ? ' - ' + order.table : ''));
+  if (logo?.length) p.image(logo).feed(1);
+  else p.bold(true).size(2).line(store).size(1).bold(false);
+  if (order.status === 'CANCELLED') p.bold(true).line('*** CANCELLED ***').bold(false);
+  p.line('BILL');
+  p.bold(true).size(2).line('Order #' + shortNo(order.id)).size(1).bold(false);
+  p.line(order.id).line(when(printedAt)).line(order.type + (order.table ? ' - ' + order.table : ''));
   p.left().rule();
   for (const it of order.items || []) p.lr(`${it.name} x${it.qty}`, rs(it.price * it.qty));
   p.rule();
@@ -205,20 +264,44 @@ export function buildTicket(order, { store = 'Restaurant', width = 48, copyLabel
   return p.bytes();
 }
 
-/** Prints the order on the Bluetooth printer (1 or 2 copies). Throws if it can't. */
-export async function printOrder(order, store) {
-  const copies = Number(prefs.copies) === 2 ? ['KITCHEN COPY', 'CUSTOMER COPY'] : [''];
-  for (const label of copies) {
-    await write(buildTicket(order, { store, width: Number(prefs.width) || 48, copyLabel: label }));
+/** Kitchen ticket (KOT): big order number and items, no prices. */
+export function buildKitchenTicket(order, { width = 48, printedAt = new Date() } = {}) {
+  const p = new EscPos(width);
+  const half = Math.floor(width / 2);
+  p.init().center();
+  p.bold(true).line('KITCHEN ORDER TICKET');
+  if (order.status === 'CANCELLED') p.size(2).line('CANCELLED').size(1);
+  p.size(2, 2).line('#' + shortNo(order.id)).size(1);
+  p.size(2, 1).line(order.type + (order.table ? ' ' + order.table : '')).size(1).bold(false);
+  p.line(when(printedAt) + '  ' + order.id);
+  p.left().rule('=');
+  p.bold(true).size(2, 2);
+  for (const it of order.items || []) {
+    wrap(`${it.qty} x ${it.name}`, half).forEach((l, i) => p.line(i ? '    ' + l : l));
+  }
+  p.size(1).bold(false).rule('=');
+  const count = (order.items || []).reduce((n, it) => n + Number(it.qty || 0), 0);
+  p.lr('Items', String(count));
+  p.feed(4).cut();
+  return p.bytes();
+}
+
+/**
+ * Prints on the Bluetooth printer. kind: 'customer' | 'kitchen' | 'both'. Throws if it can't.
+ * The kitchen ticket prints first so the kitchen can start while the bill is handed over.
+ */
+export async function printOrder(order, store, kind = 'both') {
+  const width = Number(prefs.width) || 48;
+  if (kind === 'kitchen' || kind === 'both') await write(buildKitchenTicket(order, { width }));
+  if (kind === 'customer' || kind === 'both') {
+    let logo = null;
+    if (prefs.logo) { try { logo = await logoRaster(width); } catch (e) { console.warn('logo', e); } }
+    await write(buildCustomerBill(order, { store, width, logo }));
   }
 }
 
 export async function testPrint(store) {
-  const p = new EscPos(Number(prefs.width) || 48);
-  p.init().center().bold(true).size(2).line(store || 'SpaceQ POS').size(1).bold(false)
-    .line('Printer test').line(new Date().toLocaleString('en-IN')).left().rule()
-    .lr('Masala Dosa x2', 'Rs.140').lr('Tea x1', 'Rs.15').rule()
-    .bold(true).lr('TOTAL', 'Rs.155').bold(false)
-    .center().line('If this looks right, you are set.').feed(4).cut();
-  await write(p.bytes());
+  const sample = { id: 'TEST-001', type: 'Dine-in', table: 'T1', payment: 'UPI', status: 'PREPARING', total: 155,
+    items: [{ name: 'Masala Dosa', price: 70, qty: 2 }, { name: 'Tea', price: 15, qty: 1 }] };
+  await printOrder(sample, store, 'customer');
 }

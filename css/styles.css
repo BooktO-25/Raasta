@@ -60,6 +60,8 @@ code { background: #f1f5f9; padding: 1px 5px; border-radius: 5px; font-size: 12p
 .printer-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
 .printer-row .pill { font-size: 12px; }
 .prn-settings { margin-top: 10px; }
+.check { display: flex; align-items: center; gap: 8px; margin: 10px 0; font-size: 14px; }
+.check input { width: 18px; height: 18px; }
 .prn-settings summary { cursor: pointer; color: var(--brand); font-weight: 650; font-size: 14px; }
 
 /* Orders */
@@ -146,8 +148,15 @@ code { background: #f1f5f9; padding: 1px 5px; border-radius: 5px; font-size: 12p
   body:not(.print-report) * { visibility: hidden; }
   body:not(.print-report) .ticket, body:not(.print-report) .ticket * { visibility: visible; }
   .ticket { position: absolute; left: 0; top: 0; width: 78mm; padding: 2mm; color: #000; font: 14px monospace; }
-  .ticket h2, .ticket p { text-align: center; }
+  .ticket h2, .ticket p { text-align: center; margin: 4px 0; }
   .ticket .trow { display: flex; justify-content: space-between; margin: 6px 0; }
+  .ticket .tk-logo { display: block; width: 58mm; margin: 0 auto 4px; }
+  .ticket .tk-no { font-size: 20px; font-weight: 700; }
+  .ticket .tk-total { font-size: 18px; }
+  .ticket .tk-big { font-size: 34px; font-weight: 800; margin: 2px 0; }
+  .ticket .tk-mid { font-size: 20px; font-weight: 700; }
+  .ticket .tk-kitchen .tk-item { text-align: left; font-size: 20px; font-weight: 700; margin: 6px 0; }
+  .ticket .tk-break { break-after: page; page-break-after: always; height: 0; }
 
   /* A4 sales report (Export → PDF) */
   body.print-report > *:not(.report-print) { display: none !important; }

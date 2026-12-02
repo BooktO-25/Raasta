@@ -62,7 +62,7 @@
           <select id="payment"><option>UPI</option><option>Cash</option><option>Card</option><option>Unpaid</option></select>
         </label>
         <div class="actions">
-          <button id="placeOrder" class="grow" disabled>Save bill &amp; print</button>
+          <button id="placeOrder" class="grow" disabled>Save &amp; print</button>
           <button id="clearCart" class="secondary">Clear</button>
         </div>
         <p class="muted">Saving creates one shared order number for bill, kitchen and TV.</p>
@@ -76,9 +76,15 @@
             <label class="field">Paper width
               <select id="prnWidth"><option value="48">80 mm (48 characters)</option><option value="32">58 mm (32 characters)</option></select>
             </label>
-            <label class="field">Copies per order
-              <select id="prnCopies"><option value="1">1 copy</option><option value="2">2 copies (kitchen + customer)</option></select>
+            <label class="field">When an order is saved, print
+              <select id="prnOnSave">
+                <option value="both">Kitchen ticket + customer bill</option>
+                <option value="customer">Customer bill only</option>
+                <option value="kitchen">Kitchen ticket only</option>
+                <option value="none">Nothing (print from Orders)</option>
+              </select>
             </label>
+            <label class="check"><input type="checkbox" id="prnLogo"> Print logo on customer bill</label>
             <label class="field">If the Bluetooth printer is unavailable
               <select id="prnFallback"><option value="dialog">Use the print dialog</option><option value="none">Don’t print (reprint later)</option></select>
             </label>

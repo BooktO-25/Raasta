@@ -8,7 +8,7 @@ Restaurant billing, kitchen order status and a live TV order display.
 
 ## Features
 - Google sign-in, limited to an allowlist of staff emails, with **owner** and **staff** roles
-- Billing with **direct Bluetooth printing** to ESC/POS thermal printers (no print pop-up), 80 mm or 58 mm, 1 or 2 copies, reprint from Orders; falls back to the print dialog
+- Billing with **direct Bluetooth printing** to ESC/POS thermal printers (no print pop-up), 80 mm or 58 mm, customer bill with the Raasta logo and a separate kitchen ticket (KOT), reprint either from Orders; falls back to the print dialog
 - Order numbers shared across all devices, restarting at 001 every day
 - **Reports** (owner): any date or date range, summary cards, top-selling items pie chart, item-wise / day-wise / bill-wise tables, export to Excel, CSV, PDF, TXT or Google Sheets
 - Kitchen screen with live status updates (Preparing → Ready → Collected, or Cancelled) and a daily sales summary by payment mode
@@ -30,7 +30,8 @@ js/sdk.js               Pins the Firebase SDK version
 js/reports.js           Sales reports screen
 js/export.js            Excel / CSV / PDF / TXT / Google Sheets export
 js/chart.js             Dependency-free SVG pie chart
-js/printer.js           Bluetooth (BLE) ESC/POS printer driver
+js/printer.js           Bluetooth (BLE) ESC/POS printer driver, bill + KOT layouts
+icons/receipt-logo.png  Black-and-white logo printed on customer bills
 js/util.js              Shared helpers (escaping, toasts, money)
 sw.js                   Service worker (offline app shell)
 manifest.webmanifest    PWA manifest
