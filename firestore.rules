@@ -1,24 +1,95 @@
 rules_version = '2';
+
+// SpaceQ POS — Firestore security rules
+// Staff = a signed-in Google user whose lowercase email is a document ID in /staff.
+// Owner = staff whose document has role == "owner". Owners manage menu and settings.
+// Bills can never be deleted, and only status fields can change after creation.
+
 service cloud.firestore {
   match /databases/{database}/documents {
 
-    // A signed-in Google user counts as staff only if a document with their
-    // (lowercase) email as its ID exists in the `staff` collection.
+    function signedIn() {
+      return request.auth != null && request.auth.token.email_verified == true;
+    }
+    function myEmail() {
+      return request.auth.token.email.lower();
+    }
+    function staffPath() {
+      return /databases/$(database)/documents/staff/$(myEmail());
+    }
     function isStaff() {
-      return request.auth != null
-        && request.auth.token.email_verified == true
-        && exists(/databases/$(database)/documents/staff/$(request.auth.token.email.lower()));
+      return signedIn() && exists(staffPath());
+    }
+    function isOwner() {
+      return isStaff() && get(staffPath()).data.get('role', 'staff') == 'owner';
+    }
+    function str(v, max) {
+      return v is string && v.size() > 0 && v.size() <= max;
+    }
+
+    function validMenu(d) {
+      return d.keys().hasAll(['name', 'price'])
+        && d.keys().hasOnly(['name', 'price', 'category'])
+        && str(d.name, 80)
+        && d.price is number && d.price >= 0 && d.price <= 100000
+        && (!('category' in d) || str(d.category, 40));
+    }
+
+    function validNewOrder(d) {
+      return d.keys().hasAll(['type', 'items', 'total', 'payment', 'status', 'acknowledged', 'createdAt', 'createdBy'])
+        && d.keys().hasOnly(['type', 'table', 'items', 'total', 'payment', 'status', 'acknowledged', 'createdAt', 'createdBy'])
+        && d.type in ['Dine-in', 'Takeaway', 'Delivery']
+        && d.payment in ['UPI', 'Cash', 'Card', 'Unpaid']
+        && d.items is list && d.items.size() > 0 && d.items.size() <= 100
+        && d.total is number && d.total >= 0 && d.total <= 10000000
+        && d.status == 'PREPARING'
+        && d.acknowledged == false
+        && d.createdAt is timestamp
+        && d.createdBy == myEmail()
+        && (!('table' in d) || (d.table is string && d.table.size() <= 40));
+    }
+
+    function validOrderUpdate() {
+      let d = request.resource.data;
+      return d.diff(resource.data).affectedKeys().hasOnly(['status', 'acknowledged', 'updatedAt', 'updatedBy'])
+        && d.status in ['PREPARING', 'READY', 'COLLECTED', 'CANCELLED']
+        && d.acknowledged is bool
+        && d.updatedAt is timestamp
+        && d.updatedBy == myEmail();
     }
 
     // Staff list is managed by the owner in the Firebase console only.
     match /staff/{email} {
-      allow read: if request.auth != null && request.auth.token.email.lower() == email;
+      allow read: if signedIn() && myEmail() == email;
       allow write: if false;
     }
 
-    match /menu/{id}     { allow read, write: if isStaff(); }
-    match /orders/{id}   { allow read, write: if isStaff(); }
-    match /counters/{id} { allow read, write: if isStaff(); }
-    match /settings/{id} { allow read, write: if isStaff(); }
+    match /menu/{id} {
+      allow read: if isStaff();
+      allow create, update: if isOwner() && validMenu(request.resource.data);
+      allow delete: if isOwner();
+    }
+
+    match /orders/{id} {
+      allow read: if isStaff();
+      allow create: if isStaff() && id.size() <= 40 && validNewOrder(request.resource.data);
+      allow update: if isStaff() && validOrderUpdate();
+      allow delete: if false;
+    }
+
+    // Daily order-number counter: can only start at 1 and go up by exactly 1.
+    match /counters/{day} {
+      allow read: if isStaff();
+      allow create: if isStaff() && request.resource.data.keys().hasOnly(['seq']) && request.resource.data.seq == 1;
+      allow update: if isStaff() && request.resource.data.keys().hasOnly(['seq']) && request.resource.data.seq == resource.data.seq + 1;
+      allow delete: if false;
+    }
+
+    match /settings/{id} {
+      allow read: if isStaff();
+      allow write: if isOwner()
+        && request.resource.data.keys().hasOnly(['name'])
+        && str(request.resource.data.name, 60);
+    }
   }
 }

@@ -1,36 +1,86 @@
 # SpaceQ POS
 
-Restaurant billing, kitchen order status and a live TV order display. Static site deployed on Vercel (project **spaceq-pos**), auto-deployed from this repo's `main` branch.
+Restaurant billing, kitchen order status and a live TV order display.
 
-Staff sign in with Google (Firebase Authentication). Menu, orders, order numbers and settings are stored in Cloud Firestore and sync live across every signed-in device.
+- **Live:** https://spaceq-pos.vercel.app (TV view: `/?view=live`)
+- **Hosting:** Vercel project `spaceq-pos`, auto-deployed from `main`. Every other branch gets a preview URL.
+- **Backend:** Firebase Authentication (Google sign-in) + Cloud Firestore. No server code.
 
-## Files
-- `index.html` — the whole app (POS + TV view at `?view=live`)
-- `firebase-config.js` — your Firebase web app config
-- `firestore.rules` — Firestore security rules (staff-only access)
+## Features
+- Google sign-in, limited to an allowlist of staff emails, with **owner** and **staff** roles
+- Billing with 80mm thermal ticket printing
+- Order numbers shared across all devices, restarting at 001 every day
+- Kitchen screen with live status updates (Preparing → Ready → Collected, or Cancelled) and a daily sales summary by payment mode
+- TV display with English + Telugu voice announcements that repeat until staff acknowledge; keeps the screen awake
+- Works offline: orders save on the device and sync when the internet returns
+- Installable as an app (PWA) on tablets and phones
+
+## Project structure
+```
+index.html              Markup for all screens
+css/styles.css          Styles (includes 80mm print layout)
+js/main.js              Entry: sign-in, staff check, routing
+js/pos.js               Billing, kitchen, menu and settings screens
+js/live.js              TV display and voice announcements
+js/store.js             All Firestore reads/writes (data layer)
+js/firebase.js          Firebase initialisation
+js/firebase-config.js   Your Firebase web config  ← edit this
+js/sdk.js               Pins the Firebase SDK version
+js/util.js              Shared helpers (escaping, toasts, money)
+sw.js                   Service worker (offline app shell)
+manifest.webmanifest    PWA manifest
+firestore.rules         Security rules (who can read/write what)
+tests/rules.test.mjs    Security rules tests (run against the emulator)
+vercel.json             Security headers
+.vercelignore           Keeps tooling/docs out of the deployment
+.github/workflows/ci.yml  Lint + rules tests on every push
+```
 
 ## Firebase setup (one time)
-1. Go to https://console.firebase.google.com → **Add project**.
-2. **Build → Authentication → Get started → Sign-in method → Google → Enable.**
-3. **Authentication → Settings → Authorized domains → Add** `spaceq-pos.vercel.app` (and any preview domain you want to test on).
-4. **Build → Firestore Database → Create database** (production mode, region `asia-south1` Mumbai).
-5. **Firestore → Rules**: paste the contents of `firestore.rules` → **Publish**.
-6. **Firestore → Data → Start collection** `staff` → Document ID = your Google email in lowercase → add any field (e.g. `role` = `owner`) → Save. Repeat for each staff member.
-7. **Project settings → General → Your apps → Web (`</>`)** → register an app → copy the `firebaseConfig` values into `firebase-config.js`.
+1. https://console.firebase.google.com → **Add project**.
+2. **Authentication → Get started → Sign-in method → Google → Enable.**
+3. **Authentication → Settings → Authorized domains → Add domain:** `spaceq-pos.vercel.app` (plus a preview domain if you test there, e.g. `spaceq-pos-git-firebase-auth-spaceq1.vercel.app`).
+4. **Firestore Database → Create database** → production mode → region `asia-south1` (Mumbai).
+5. **Firestore → Rules:** paste `firestore.rules` → **Publish**. (Or `npm run deploy:rules` with the Firebase CLI.)
+6. **Firestore → Data → Start collection `staff`.** Document ID = Google email in **lowercase**. Field `role` = `owner` for you, `staff` for everyone else. One document per person.
+7. **Project settings → General → Your apps → Web (`</>`)** → register app → copy the config values into `js/firebase-config.js` → commit and push.
 
-## Data model
-- `staff/{email}` — who may sign in (managed in the Firebase console only)
-- `menu/{autoId}` — `{ name, price }` (seeded with sample items on first sign-in)
-- `orders/{orderNo}` — `{ type, table, items[], total, payment, status, acknowledged, createdAt, createdBy }`
-- `counters/{yymmdd}` — `{ seq }` daily order-number counter
-- `settings/store` — `{ name }`
+The config values are public identifiers, not secrets. Access is enforced by `firestore.rules`.
 
-## TV display
-Open `https://spaceq-pos.vercel.app/?view=live` on the TV, sign in once with a staff account (it stays signed in), then tap **Enable voice** to allow audio. English and Telugu system voices are used when available.
+## Roles
+| | Staff | Owner |
+|---|---|---|
+| Take orders, print bills | ✓ | ✓ |
+| Update order status, cancel orders | ✓ | ✓ |
+| Edit menu, restaurant name | | ✓ |
+| Delete a bill | never | never |
+| Add/remove staff | Firebase console only | Firebase console only |
 
-## Printing
-Pair the 80mm printer in the operating system and choose it in the browser print dialog. Set paper width to 80mm.
+## Data model (Firestore)
+| Path | Fields |
+|---|---|
+| `staff/{email}` | `role`: `owner` \| `staff` |
+| `menu/{autoId}` | `name`, `price`, optional `category` |
+| `orders/{orderNo}` | `type`, `table`, `items[]`, `total`, `payment`, `status`, `acknowledged`, `createdAt`, `createdBy`, `updatedAt`, `updatedBy` |
+| `counters/{yymmdd}` | `seq` (today's last order number) |
+| `settings/store` | `name` |
+
+## Development
+```bash
+npm install
+npm run dev          # http://localhost:3000
+npm run check        # lint + validate config files
+npm run test:rules   # security rules tests (needs Java 11+)
+```
+Add `localhost` to Firebase Authorized domains to sign in locally (it is there by default).
+
+## Deploying
+Push to `main` → Vercel deploys in ~20 seconds. Work on a branch first to get a preview URL. If you change `firestore.rules`, publish them in the Firebase console (or `npm run deploy:rules`) — Vercel does not deploy rules.
+
+## TV setup
+Open `https://spaceq-pos.vercel.app/?view=live` on the TV, sign in once with a staff account (it stays signed in), then tap **Enable voice announcements** (browsers block sound until a tap).
 
 ## Notes
-- Works offline: orders are cached on the device and sync when the connection returns. Order numbers fall back to a time-based number (e.g. `T143005`) while offline.
-- This is a starter implementation, not a tax-compliant GST invoicing package.
+- Offline order numbers look like `T143005A` (time-based) because the shared counter needs the internet.
+- Orders older than 48 hours are hidden from the screens but kept in Firestore.
+- Not a GST-compliant invoicing package.

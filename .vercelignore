@@ -1,0 +1,13 @@
+# Only the app files are deployed; tooling and docs stay in the repo.
+README.md
+firestore.rules
+firestore.indexes.json
+firebase.json
+.firebaserc
+package.json
+package-lock.json
+eslint.config.js
+.editorconfig
+.github
+node_modules
+tests

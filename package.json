@@ -1,0 +1,23 @@
+{
+  "name": "spaceq-pos",
+  "version": "1.0.0",
+  "private": true,
+  "description": "SpaceQ POS — billing, kitchen and live TV order display (static site, Firebase Auth + Firestore)",
+  "type": "module",
+  "scripts": {
+    "dev": "serve -l 3000 .",
+    "lint": "eslint .",
+    "check": "npm run lint && node -e \"for (const f of ['vercel.json','firebase.json','firestore.indexes.json','manifest.webmanifest']) JSON.parse(require('fs').readFileSync(f,'utf8'))\" && echo OK",
+    "deploy:rules": "firebase deploy --only firestore",
+    "test:rules": "firebase emulators:exec --only firestore --project spaceq-pos-test \"node --test tests/\""
+  },
+  "devDependencies": {
+    "@eslint/js": "^9.0.0",
+    "@firebase/rules-unit-testing": "^5.0.2",
+    "eslint": "^9.0.0",
+    "firebase": "^12.19.0",
+    "firebase-tools": "^15.37.0",
+    "globals": "^15.0.0",
+    "serve": "^14.2.8"
+  }
+}
