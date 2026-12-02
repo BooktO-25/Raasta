@@ -1,6 +1,6 @@
 // Service worker: keeps the app shell available offline.
 // Network-first, so a new deploy is picked up on the next load; cache is only the fallback.
-const CACHE = 'spaceq-pos-v9';
+const CACHE = 'spaceq-pos-v10';
 const SHELL = [
   '/', '/index.html', '/css/styles.css', '/manifest.webmanifest', '/icons/icon.svg', '/icons/receipt-logo.png', '/icons/logo-ink.png', '/icons/logo-gold.png',
   '/js/main.js', '/js/pos.js', '/js/live.js', '/js/store.js', '/js/firebase.js',
@@ -27,6 +27,7 @@ self.addEventListener('fetch', (event) => {
   // Only same-origin files and the Firebase SDK from gstatic. Never touch Firestore/Auth API traffic.
   const sdk = url.hostname === 'www.gstatic.com' && url.pathname.startsWith('/firebasejs/');
   if (url.origin !== self.location.origin && !sdk) return;
+  if (url.pathname.startsWith('/__/')) return; // Firebase sign-in handler: always live, never cached
 
   event.respondWith(
     fetch(req)

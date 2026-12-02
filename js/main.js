@@ -1,6 +1,6 @@
 // Entry point: sign-in, staff check, routing between POS and TV views.
 import { $, toast, errText } from './util.js';
-import { configured, auth, provider } from './firebase.js';
+import { configured, auth, provider, useRedirectSignIn } from './firebase.js';
 import { signInWithPopup, signInWithRedirect, getRedirectResult, onAuthStateChanged, signOut } from './sdk.js';
 import { getStaff, watchMenu, watchOrders, watchSettings } from './store.js';
 import { initPos, setMenu, setOrders, setStore } from './pos.js';
@@ -61,6 +61,11 @@ async function boot() {
 
   $('googleSignIn').onclick = async () => {
     loginMessage('');
+    if (useRedirectSignIn) {
+      loginMessage('Opening Google sign-in…');
+      try { await signInWithRedirect(auth, provider); } catch (e) { loginMessage('Sign-in failed: ' + errText(e)); }
+      return;
+    }
     try {
       await signInWithPopup(auth, provider);
     } catch (e) {
