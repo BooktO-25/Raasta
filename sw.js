@@ -1,11 +1,11 @@
 // Service worker: keeps the app shell available offline.
 // Network-first, so a new deploy is picked up on the next load; cache is only the fallback.
-const CACHE = 'spaceq-pos-v3';
+const CACHE = 'spaceq-pos-v4';
 const SHELL = [
   '/', '/index.html', '/css/styles.css', '/manifest.webmanifest', '/icons/icon.svg',
   '/js/main.js', '/js/pos.js', '/js/live.js', '/js/store.js', '/js/firebase.js',
   '/js/firebase-config.js', '/js/sdk.js', '/js/util.js',
-  '/js/reports.js', '/js/export.js', '/js/chart.js'
+  '/js/reports.js', '/js/export.js', '/js/chart.js', '/js/printer.js'
 ];
 
 self.addEventListener('install', (event) => {

@@ -4,6 +4,7 @@ import {
   STATUS, createOrder, markReady, acknowledge, markCollected, cancelOrder,
   addMenuItem, deleteMenuItem, saveStoreName, seedMenu
 } from './store.js';
+import * as printer from './printer.js';
 
 const state = { menu: [], orders: [], store: 'Restaurant', cart: new Map(), role: 'staff', filter: 'active', seeded: false };
 let wired = false;
@@ -69,6 +70,7 @@ function orderActions(o) {
   }
   if (o.status === STATUS.READY && !o.acknowledged) b.push(`<button data-act="ack" data-id="${esc(o.id)}" class="secondary">Acknowledge</button>`);
   if (o.status === STATUS.READY) b.push(`<button data-act="collected" data-id="${esc(o.id)}" class="secondary">Collected</button>`);
+  b.push(`<button data-act="reprint" data-id="${esc(o.id)}" class="secondary">Reprint</button>`);
   return b.join('');
 }
 
@@ -91,14 +93,56 @@ function renderOrders() {
     + (Object.keys(byPay).length ? ' <span class="muted">(' + Object.entries(byPay).map(([k, v]) => esc(k) + ' ' + money(v)).join(' · ') + ')</span>' : '');
 }
 
-function printTicket(id, o) {
-  $('printArea').innerHTML = `<h2>${esc(state.store || 'RESTAURANT')}</h2><p>KITCHEN ORDER / CUSTOMER BILL</p><p><b>${esc(id)}</b></p>
+function dialogPrint(o) {
+  $('printArea').innerHTML = `<h2>${esc(state.store || 'RESTAURANT')}</h2><p>KITCHEN ORDER / CUSTOMER BILL</p><p><b>${esc(o.id)}</b></p>
     <p>${new Date().toLocaleString()}</p><p>${esc(o.type)} ${esc(o.table || '')}</p><hr>`
     + o.items.map((x) => `<div class="trow"><span>${esc(x.name)} x ${x.qty}</span><b>${money(x.price * x.qty)}</b></div>`).join('')
     + `<hr><div class="trow"><b>TOTAL</b><b>${money(o.total)}</b></div><p>Payment: ${esc(o.payment)}</p><p>Thank you!</p>`;
   $('printArea').classList.remove('hidden');
   window.print();
   $('printArea').classList.add('hidden');
+}
+
+/** Bluetooth printer first (no pop-up); otherwise the print dialog, depending on settings. */
+async function printOrder(o) {
+  const st = printer.status();
+  if (st.supported && (st.connected || st.remembered)) {
+    try { await printer.printOrder(o, state.store); return; }
+    catch (e) {
+      console.error('bt print', e);
+      toast('Bluetooth print failed: ' + errText(e), 'error', 7000);
+    }
+  }
+  if (printer.prefs.fallback === 'dialog') dialogPrint(o);
+  else toast('Not printed. Use Reprint in Orders & Kitchen.', 'info', 5000);
+}
+
+function renderPrinter(st) {
+  const pill = $('prnStatus');
+  pill.textContent = !st.supported ? 'Printer: print dialog' : st.connected ? 'Printer: ' + st.name : st.remembered ? 'Printer: ' + st.name + ' (reconnects on print)' : 'Printer: not connected';
+  pill.className = 'pill ' + (st.connected ? 'ready' : st.supported ? 'prep' : '');
+  $('prnConnect').classList.toggle('hidden', !st.supported || st.connected);
+  $('prnForget').disabled = !st.remembered;
+  $('prnTest').disabled = !st.supported;
+}
+
+function wirePrinter() {
+  const p = printer.prefs;
+  $('prnWidth').value = String(p.width);
+  $('prnCopies').value = String(p.copies);
+  $('prnFallback').value = p.fallback;
+  $('prnHelp').textContent = printer.helpText();
+  $('prnWidth').onchange = (e) => { p.width = Number(e.target.value); printer.savePrefs(); };
+  $('prnCopies').onchange = (e) => { p.copies = Number(e.target.value); printer.savePrefs(); };
+  $('prnFallback').onchange = (e) => { p.fallback = e.target.value; printer.savePrefs(); };
+  $('prnConnect').onclick = async () => {
+    try { await printer.connect(); toast('Printer connected', 'ok'); }
+    catch (e) { if (e.name !== 'NotFoundError') toast('Could not connect: ' + errText(e), 'error', 8000); }
+  };
+  $('prnTest').onclick = () => run(printer.testPrint(state.store), 'Test print failed', 'Test page sent');
+  $('prnForget').onclick = () => { printer.forget(); toast('Printer forgotten'); };
+  printer.onStatus(renderPrinter);
+  if (printer.status().remembered) printer.reconnect();
 }
 
 // ---------- Events ----------
@@ -110,6 +154,8 @@ function run(promise, failMsg, okMsg) {
 }
 
 function wire() {
+  wirePrinter();
+
   $('menuGrid').addEventListener('click', (e) => {
     const b = e.target.closest('[data-add]');
     if (!b) return;
@@ -143,7 +189,7 @@ function wire() {
       $('tableNo').value = '';
       renderCart();
       toast('Order ' + id + ' saved', 'ok');
-      printTicket(id, order);
+      await printOrder({ ...order, id });
     } catch (e) {
       toast('Could not create order: ' + errText(e), 'error', 6000);
     } finally {
@@ -157,6 +203,11 @@ function wire() {
     if (!b) return;
     const id = b.dataset.id;
     const act = b.dataset.act;
+    if (act === 'reprint') {
+      const o = state.orders.find((x) => x.id === id);
+      if (o) printOrder(o);
+      return;
+    }
     if (act === 'cancel' && !confirm('Cancel order ' + id + '?')) return;
     const fn = { ready: markReady, ack: acknowledge, collected: markCollected, cancel: cancelOrder }[act];
     b.disabled = true;
