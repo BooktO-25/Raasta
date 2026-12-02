@@ -194,7 +194,7 @@ export async function exportGoogleSheet(r) {
   const sheets = [['Summary', t.summary], ['Items', t.items], ...(r.days > 1 ? [['Daily', t.daily]] : []), ['Bills', t.bills]];
 
   const created = await gapi('https://sheets.googleapis.com/v4/spreadsheets', token, {
-    properties: { title: 'SpaceQ sales — ' + r.label + (r.payment !== 'All' ? ' — ' + r.payment : ''), locale: 'en_IN' },
+    properties: { title: 'SpaceQ sales — ' + r.label + (r.payment !== 'All' ? ' — ' + r.payment : '') },
     sheets: sheets.map(([title]) => ({ properties: { title, gridProperties: { frozenRowCount: title === 'Summary' ? 0 : 1 } } }))
   });
   const id = created.spreadsheetId;
