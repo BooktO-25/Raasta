@@ -1,11 +1,10 @@
-// Paste your Firebase web app config here:
-// Firebase console → Project settings → General → Your apps → Web app → SDK setup and configuration → Config.
-// These values are not secret. Who can read or write data is controlled by firestore.rules.
+// Firebase web app config (Firebase console → Project settings → Your apps → Web app).
+// These values are public identifiers, not secrets. Access is enforced by firestore.rules.
 export const firebaseConfig = {
-  apiKey: "REPLACE_ME",
-  authDomain: "REPLACE_ME.firebaseapp.com",
-  projectId: "REPLACE_ME",
-  storageBucket: "REPLACE_ME.appspot.com",
-  messagingSenderId: "REPLACE_ME",
-  appId: "REPLACE_ME"
+  apiKey: 'AIzaSyBWfeTmMv7crJqi17PSO16voIOoQlfZ92Q',
+  authDomain: 'rasta-pos.firebaseapp.com',
+  projectId: 'rasta-pos',
+  storageBucket: 'rasta-pos.firebasestorage.app',
+  messagingSenderId: '267137594261',
+  appId: '1:267137594261:web:36d24fbebdac04f8a6fc9c'
 };
