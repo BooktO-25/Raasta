@@ -13,7 +13,7 @@ let wired = false;
 export function initPos({ role }) {
   state.role = role;
   document.querySelectorAll('[data-owner-only]').forEach((el) => el.classList.toggle('hidden', role !== 'owner'));
-  if (FEATURES.kitchen) document.querySelectorAll('button[data-feature="kitchen"], label[data-feature="kitchen"]').forEach((el) => el.classList.remove('hidden'));
+  if (FEATURES.kitchen) document.querySelectorAll('button[data-feature="kitchen"]').forEach((el) => el.classList.remove('hidden'));
   if (!wired) { wire(); wired = true; }
   renderAll();
 }
@@ -162,7 +162,7 @@ function dialogPrint(o, kind) {
 }
 
 /** Bluetooth printer first (no pop-up); otherwise the print dialog, depending on settings. */
-async function printOrder(o, kind = FEATURES.kitchen ? printer.prefs.onSave : 'customer') {
+async function printOrder(o, kind = printer.prefs.onSave) {
   if (kind === 'none') return;
   const st = printer.status();
   if (st.supported && (st.connected || st.remembered)) {
