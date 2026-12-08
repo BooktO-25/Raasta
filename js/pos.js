@@ -5,6 +5,7 @@ import {
   addMenuItem, deleteMenuItem, saveStoreName, seedMenu, replaceMenu, isSampleMenu, CATEGORY_ORDER, RAASTA_MENU
 } from './store.js';
 import * as printer from './printer.js';
+import { FEATURES } from './features.js';
 
 const state = { menu: [], orders: [], store: 'Restaurant', cart: new Map(), role: 'staff', filter: 'active', seeded: false, cat: 'All' };
 let wired = false;
@@ -12,6 +13,7 @@ let wired = false;
 export function initPos({ role }) {
   state.role = role;
   document.querySelectorAll('[data-owner-only]').forEach((el) => el.classList.toggle('hidden', role !== 'owner'));
+  if (FEATURES.kitchen) document.querySelectorAll('button[data-feature="kitchen"], label[data-feature="kitchen"]').forEach((el) => el.classList.remove('hidden'));
   if (!wired) { wire(); wired = true; }
   renderAll();
 }
@@ -160,7 +162,7 @@ function dialogPrint(o, kind) {
 }
 
 /** Bluetooth printer first (no pop-up); otherwise the print dialog, depending on settings. */
-async function printOrder(o, kind = printer.prefs.onSave) {
+async function printOrder(o, kind = FEATURES.kitchen ? printer.prefs.onSave : 'customer') {
   if (kind === 'none') return;
   const st = printer.status();
   if (st.supported && (st.connected || st.remembered)) {

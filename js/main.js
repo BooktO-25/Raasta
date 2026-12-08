@@ -6,8 +6,10 @@ import { getStaff, watchMenu, watchOrders, watchSettings } from './store.js';
 import { initPos, setMenu, setOrders, setStore } from './pos.js';
 import { initLive, setLiveOrders, setLiveStore } from './live.js';
 import { initReports } from './reports.js';
+import { FEATURES } from './features.js';
 
-const isLive = new URLSearchParams(location.search).get('view') === 'live';
+
+const isLive = FEATURES.kitchen && new URLSearchParams(location.search).get('view') === 'live';
 let unsubs = [];
 
 function show(view) {

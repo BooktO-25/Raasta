@@ -21,7 +21,7 @@
   <header class="top" id="topBar">
     <div class="brand">
       <img class="brand-logo" src="/icons/logo-gold.png" alt="Raasta Cafe">
-      <div class="brand-text"><strong>POINT OF SALE</strong><br><small>Billing · Kitchen · Order display</small></div>
+      <div class="brand-text"><strong>POINT OF SALE</strong><br><small>Billing · Reports · Menu</small></div>
     </div>
     <div id="userBox" class="userbox hidden">
       <div class="userinfo"><small id="userEmail"></small><br><span id="syncState" class="sync"></span></div>
@@ -43,7 +43,7 @@
   <main id="posApp" class="wrap hidden">
     <nav class="tabs">
       <button class="active" data-tab="billing">Billing</button>
-      <button class="secondary" data-tab="orders">Orders &amp; Kitchen</button>
+      <button class="secondary hidden" data-tab="orders" data-feature="kitchen">Orders &amp; Kitchen</button>
       <button class="secondary hidden" data-tab="reports" data-owner-only>Reports</button>
       <button class="secondary hidden" data-tab="menu" data-owner-only>Menu setup</button>
       <button class="secondary hidden" data-tab="settings" data-owner-only>Settings</button>
@@ -74,7 +74,7 @@
           <button id="placeOrder" class="grow" disabled>Save &amp; print</button>
           <button id="clearCart" class="secondary">Clear</button>
         </div>
-        <p class="muted">Saving creates one shared order number for bill, kitchen and TV.</p>
+        <p class="muted">Each saved bill gets its own order number.</p>
         <div class="printer-bar">
           <div class="printer-row">
             <span id="prnStatus" class="pill">Printer: not connected</span>
@@ -85,7 +85,7 @@
             <label class="field">Paper width
               <select id="prnWidth"><option value="32">58 mm (32 characters)</option><option value="48">80 mm (48 characters)</option></select>
             </label>
-            <label class="field">When an order is saved, print
+            <label class="field hidden" data-feature="kitchen">When an order is saved, print
               <select id="prnOnSave">
                 <option value="both">Kitchen ticket + customer bill</option>
                 <option value="customer">Customer bill only</option>
@@ -107,7 +107,7 @@
       </div>
     </section>
 
-    <section id="orders" class="tab hidden">
+    <section id="orders" class="tab hidden" data-feature="kitchen">
       <div class="panel">
         <div class="panel-head">
           <h2>Kitchen &amp; order status</h2>
